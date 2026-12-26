@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+
+body {
+  @apply bg-ivory text-espresso font-sans antialiased;
+}
+
+h1, h2, h3, .font-display {
+  @apply font-serif font-light;
+  letter-spacing: -0.01em;
+}
+
+.eyebrow {
+  @apply font-sans text-[11px] uppercase tracking-luxe text-taupe;
+}
+
+.rule {
+  @apply h-px w-12 bg-gold;
+}
+
+::selection { background: #D9CDB8; }
+
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+.animate-fade { animation: fade 240ms ease-out; }
