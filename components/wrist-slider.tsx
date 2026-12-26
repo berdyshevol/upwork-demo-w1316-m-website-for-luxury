@@ -1,16 +1,22 @@
 "use client";
 import Link from "next/link";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { sizeOfWrist, wristSpoken, wristText, WRIST } from "@/lib/wrist";
 
 /** The one wrist control of the site. The stage and this slider always show the same number. */
 export function WristSlider({ value, onChange, label, size }: { value: number; onChange: (eighths: number) => void; label: string; /** Size said aloud, when it is not simply the wrist's own. */ size?: string }) {
-  const id = useId();
+  const id = useId(), input = useRef<HTMLInputElement>(null);
+  // Someone may have moved it before the page was ready to listen.
+  useEffect(() => {
+    const early = Number(input.current!.value);
+    if (early !== value) onChange(early);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div>
       <label htmlFor={id} className="flex items-baseline justify-between text-sm text-soft"><span>{label}</span><span className="hidden sm:inline">Slide, or drag the picture</span></label>
       <input
-        id={id} data-testid="wrist" type="range" className="wrist" min={WRIST.min} max={WRIST.max} step={1} value={value}
+        ref={input} id={id} data-testid="wrist" type="range" autoComplete="off" className="wrist" min={WRIST.min} max={WRIST.max} step={1} value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         aria-valuetext={`${wristSpoken(value)} inches, size ${size ?? sizeOfWrist(value).label}`}
       />
