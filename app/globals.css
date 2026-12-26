@@ -103,6 +103,26 @@ h3 { @apply font-medium; }
 html:has([data-count-line]) { scroll-padding-top: 7.5rem; }
 html:has([data-bag-bar]) { scroll-padding-bottom: 6rem; }
 body:has([data-bag-bar]) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+@media (max-width: 639px) { body:has([data-bag-bar="gift"]) { padding-bottom: calc(6.75rem + env(safe-area-inset-bottom)); } html:has([data-bag-bar="gift"]) { scroll-padding-bottom: 8.75rem; } }
+
+/* The about page. The bench picture has empty bench at its top and bottom: the title and the first words stand
+   there, close to the gold strand and to the last cord. The page ends in a band of its own, right above the footer. */
+.bench { margin-top: -12vw; }
+.bench-words { margin-top: -5vw; }
+@media (min-width: 640px) { .bench { margin-top: -4vw; } .bench-words { margin-top: -0.75rem; } }
+@media (min-width: 1024px) { .bench { margin-top: -8.5vw; } .bench-words { margin-top: -7vw; } }
+main:has([data-to-foot]) + footer { margin-top: 0; }
+
+/* The gift card. A bracelet lies across its top right corner; the words begin below it, and the card grows with
+   them. Every measure is a share of the card's own width, so nothing meets at any size. */
+.gift-paper::before { aspect-ratio: 1 / 0.9; }
+.gift-words { padding: 36% 1.5rem 1.5rem; }
+.gift-bracelet { width: 76%; right: -10%; top: 0; margin-top: -26%; }
+@media (min-width: 640px) {
+  .gift-paper::before { aspect-ratio: 3 / 2; }
+  .gift-words { padding: 28% 7% 7%; }
+  .gift-bracelet { width: 60%; right: -11%; margin-top: -22%; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

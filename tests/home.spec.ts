@@ -275,7 +275,10 @@ test("gifts are not sized by the visitor's own wrist, and always ask", async ({ 
   await expect(dialog.locator("input:checked")).toHaveCount(0);
   await dialog.getByText("Classic", { exact: true }).click();
   await dialog.getByRole("button", { name: "Add to bag, $84" }).click();
+  await expect(page.getByTestId("bag-bar")).toContainText("Marisol, Classic");
+  await page.getByRole("button", { name: /^View bag/ }).click();
   await expect(drawer(page).getByTestId("cart-line")).toContainText("Classic");
+  expect((await page.context().cookies()).find((c) => c.name === "eleve-wrist")?.value).toBe("56");
 });
 
 test("type and colour: nothing under 14 px, no words in the border grey, no gold in the page", async ({ page, isMobile }) => {

@@ -52,6 +52,8 @@ export function beadSizesOf(p: Product): Product[] {
   const all = p.line ? PRODUCTS.filter((q) => q.line === p.line && q.category === p.category) : [];
   return all.length > 1 ? all.sort((a, b) => a.strand.size - b.strand.size) : [];
 }
+/** The finest and the largest bead in the shop, in millimetres. */
+export const BEAD_RANGE = { min: Math.min(...PRODUCTS.map((p) => p.strand.size)), max: Math.max(...PRODUCTS.map((p) => p.strand.size)) };
 /** What to wear with a piece: for a bracelet the necklaces, earrings and rings made to match it; for those, their own partners. */
 export const wornWith = (p: Product): Product[] =>
   p.category === "bracelets" ? PRODUCTS.filter((q) => q.category !== "bracelets" && q.pairsWith.includes(p.slug)) : p.pairsWith.flatMap((s) => getProduct(s) ?? []);

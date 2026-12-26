@@ -16,15 +16,18 @@ A jeweller sizes a bracelet on a tapered rod called a mandrel. The shop has one:
 
 - **Home, bracelet pages, `/stack`**: the mandrel. Drag the picture or use the slider, 5 to 7 in by eighths. Tap a strand to stretch it. "Wear it with" puts matching pieces beside the first and adds them all to the bag.
 - **Home** below the mandrel: five loose strands at one scale, each a link to its bracelet; a chooser for the ready-made stacks that adds a whole stack to the bag; necklace, earrings and ring at their true relative size.
-- **Honest sizes**: with a saved wrist every price is the price of that size. A piece that is not made in it is named and left out of a stack's price and button; no size is changed silently. Cards on the gift page, and the budget links from it (`/shop?for=gift`), ignore the buyer's own wrist and always ask for a size.
+- **Honest sizes**: with a saved wrist every price is the price of that size. A piece that is not made in it is named and left out of a stack's price and button; no size is changed silently. The gift page, and the budget links from it (`/shop?for=gift`), ignore the buyer's own wrist.
 - **Shop** (`/shop`, `/shop/bracelets`, `/shop/necklaces`, `/shop/earrings`, `/shop/rings`): pick beads from a jeweller's tray, a metal and a pearl or stone, and the collection restrings itself. Sort and filter adds wrist size, bead size and price, with live counts and five sort orders. Sorting and the price filter always use the price printed on the card. The view is kept in the address, so it can be shared.
 - **Buying from the shop page**: Add asks only for what is not known yet, a size, a letter, a length or a ring size, and never guesses. The first size is remembered. Pieces go in one after another without the bag opening; a bar at the bottom shows the last one, with undo.
 - **Product pages** (`/product/<slug>`): one buying row with metal, bead size, wrist, length, ring size or letter. A choice that costs more, is sold out or is not made says so before it is chosen, and a letter is never guessed. On a phone the front of the strands stays in view while pieces are put on, and a buy button is always in sight. "How to measure" opens on the page. Below, the same beads enlarged to about ten times their size with a true 10 mm mark, care for each material in the piece, and the pieces made to match. The chosen variant is in the address.
 - **Build a stack** (`/stack`): up to seven strands on the mandrel. Add, reorder, remove with undo, change metals, size all of them with one slider, share by link, add everything to the bag. An optional styling note can be written by AI (see below).
-- **Ready-made stacks and gift sets** (`/stacks`, `/gifts`): every piece is shown, priced, linked and can be swapped.
+- **Ready-made stacks and gift sets** (`/stacks`, `/gifts/<slug>`): every piece is shown, priced, linked and can be swapped. A gift set asks for the size and the letter and never guesses them.
+- **Gifts** (`/gifts`): write the card first, on the card itself; the words are the ones in the bag and at checkout. Then say who it is for and, once, her bracelet size, or measure a bracelet she already wears. Four pieces, one tap each. An add from here marks the order as a gift, with undo. The person and the size are in the address (`/gifts?who=friend&size=classic`) and work without JavaScript. The buyer's own wrist is neither used nor changed.
+- **About** (`/about`): four strands on the bench, from finished to just begun; what the materials are and are not; and, for the owner, what is owned and what still costs money.
+- **Contact** (`/contact`): one sheet with topics that answer from the shop's own terms and size table. "See the letter" shows it as the owner would receive it. In this demo nothing is sent or stored. A question about a size brings the piece along (`/contact?about=size&piece=aurelia`).
 - **Bag** (drawer and `/cart`): the order laid out as real strands at one scale, one for each bracelet up to three. Quantities, removal with undo, and "Change" for size, metal, letter or length in place. What was just added comes first in the drawer. A bead on a cord shows how far free shipping is. One matching piece is offered, and "makes shipping free" is said only when it is true for every size. With a saved wrist, a piece in another size gets one quiet line with a fix. The gift message is written on the card itself and shown again, word for word, at checkout and on the order.
 - **Demo checkout** (`/checkout`): clearly marked. It asks for no address and no card; nothing is charged or sent. Delivery times are worked out from the numbers in `lib/site.ts`, the same ones every other page uses.
-- **Search, wishlist, size guide, care, shipping, questions, contact.** The contact form sends nothing in this demo.
+- **Search, wishlist, size guide, care, shipping, questions.**
 
 No login and no keys are needed.
 
@@ -34,7 +37,9 @@ No login and no keys are needed.
 |---|---|
 | Products, prices, stock | `data/products.json` |
 | Ready-made stacks and gift sets | `data/bundles.json` |
-| Care advice, on product pages and `/care` | `lib/care.ts` |
+| Care advice, on product pages, `/care` and `/about` | `lib/care.ts` |
+| Who a gift is for, and the pieces shown | `lib/gifts.ts` |
+| Contact topics and their answers | `lib/contact.ts` |
 | Kinds of options (metal, size, length, letter, ring size) | `lib/options.ts` |
 | Bead materials: names, and the order of the bead tray | `lib/beads.ts` |
 | How a material looks in the pictures | `components/mandrel/looks.ts` |
@@ -52,12 +57,12 @@ No picture is a photograph. All of them, in `public/renders/`, are our own rende
 ```bash
 node scripts/render-stills.mjs            # everything, a few minutes
 node scripts/render-stills.mjs marisol    # only what has "marisol" in its name
-node scripts/render-stills.mjs line/      # only one kind: card/, bead/, macro/, set/, stage/ or line/
+node scripts/render-stills.mjs line/      # only one kind: card/, bead/, bench/, macro/, set/, stage/ or line/
 ```
 
-The deployment does not run this. A test fails if a picture is missing. `bead/` holds the thirteen beads of the tray, `card/*-1440.webp` the large pictures of a piece shown alone. `line/` holds the loose strands of the home page and the short pieces in the shop menu, `set/*-1600.webp` the large stack pictures. `macro/` holds the enlarged strips of the product pages. They are our own renderings too, not photographs: the same beads from the same renderer, with a softer lamp for the close distance (`scripts/macro-look.ts`). Designs strung alike share one strip. Which strands appear on the home page is one list, `LOOSE_STRANDS` in `lib/renders.ts`.
+The deployment does not run this. A test fails if a picture is missing. `bead/` holds the thirteen beads of the tray, three of them also twice as large for the about page (`*-384.webp`), `bench/` the four strands at the top of the about page (`scripts/bench-scene.ts`; drawn on the page colour, so draw it again if that changes), `card/*-1440.webp` the large pictures of a piece shown alone. `line/` holds the loose strands of the home page and the short pieces in the shop menu, `set/*-1600.webp` the large stack pictures. Gift sets that lie side by side are placed in `scripts/set-scenes.ts`. `macro/` holds the enlarged strips of the product pages. They are our own renderings too, not photographs: the same beads from the same renderer, with a softer lamp for the close distance (`scripts/macro-look.ts`). Designs strung alike share one strip. Which strands appear on the home page is one list, `LOOSE_STRANDS` in `lib/renders.ts`.
 
-Where the owner's own photographs can go later: first the large stack picture on the home page (`BigSetPicture` in `components/picture.tsx`), for example a stack worn on a wrist; then the product cards (`ProductPicture` in the same file). Cool, soft daylight suits the page colour best.
+Where the owner's own photographs can go later: first the large stack picture on the home page (`BigSetPicture` in `components/picture.tsx`), for example a stack worn on a wrist; then the product cards (`ProductPicture` in the same file). The owner's story and one good photograph belong in the second section of `app/about/page.tsx`. Cool, soft daylight suits the page colour best.
 
 ## Where the visitor's data lives
 

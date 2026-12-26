@@ -5,7 +5,7 @@ import { BEADS, BEAD_IDS } from "../lib/beads";
 import { BUNDLES } from "../lib/bundles";
 import { getProduct, isAvailable, makeRef, optionsOf, priceOf, PRODUCTS, STACKABLE } from "../lib/catalog";
 import { LOOKS } from "../components/mandrel/looks";
-import { beadSrc, bigSetSrcSet, leadSrcSet, LINES, lineSrcSet, LOOSE_STRANDS, macroSrcSet, MENU_LINES, pictureId, pieceSrcSet, setSrcSet, stagePicture, stageSrcSet } from "../lib/renders";
+import { beadSrc, benchSrcSet, bigSetSrcSet, LARGE_BEADS, largeBeadSrcSet, leadSrcSet, LINES, lineSrcSet, LOOSE_STRANDS, macroSrcSet, MENU_LINES, pictureId, pieceSrcSet, setSrcSet, stagePicture, stageSrcSet } from "../lib/renders";
 import { beadCount, cleanWrist, fitFor, sizeOfWrist, startWrist, WRIST } from "../lib/wrist";
 import { sizeForWrist } from "../lib/options";
 
@@ -204,6 +204,8 @@ test("every bead has a material, and every picture the shop can ask for is commi
         if (p.category === "bracelets" && !p.options.initial) add(pieceSrcSet(p, sel)); // beside another one, and in the bag
       }
   for (const id of BEAD_IDS) files.add(beadSrc(id));
+  for (const id of LARGE_BEADS) add(largeBeadSrcSet(id)); // the three on the about page
+  for (const view of ["desk", "phone"] as const) add(benchSrcSet(view));
   for (const b of BUNDLES) add(b.kind === "stack" ? bigSetSrcSet(b.slug) : setSrcSet(b.slug));
   for (const slug of LOOSE_STRANDS) for (const view of ["desk", "phone"] as const) { expect(LINES[view].widths).toHaveLength(2); add(lineSrcSet(pictureId(getProduct(slug)!), view)); }
   for (const id of Object.values(MENU_LINES)) add(lineSrcSet(id, "crop"));
@@ -211,6 +213,8 @@ test("every bead has a material, and every picture the shop can ask for is commi
   const missing = [...files].filter((f) => !fs.existsSync(path.join(__dirname, "../public", f)));
   expect(missing).toEqual([]);
   for (const f of files) if (f.includes("/stage/") && f.includes("-phone-")) expect(fs.statSync(path.join(__dirname, "../public", f)).size, f).toBeLessThan(90_000);
+  // The bench of the about page is the first thing it shows.
+  for (const [f, most] of [["phone-1170", 100], ["phone-780", 60], ["desk-1440", 160], ["desk-2400", 320]] as const) expect(fs.statSync(path.join(__dirname, `../public/renders/bench/${f}.webp`)).size, f).toBeLessThanOrEqual(most * 1000);
   // The enlarged strips and the short partner strands: light one by one, and light together.
   const size = (f: string) => fs.statSync(path.join(__dirname, "../public", f)).size, fresh = [...files].filter((f) => f.includes("/macro/") || f.includes("-piece-"));
   for (const f of fresh) expect(size(f), f).toBeLessThanOrEqual((f.includes("-desk-") ? 130 : 40) * 1024);

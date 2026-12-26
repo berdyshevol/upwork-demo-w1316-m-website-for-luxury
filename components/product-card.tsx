@@ -14,12 +14,12 @@ import { cn } from "@/lib/utils";
 /** One card per design. The metal swatches change the picture, the price and the link; a saved wrist
  *  turns "from" into the price of the visitor's own size, unless the piece is a gift for somebody else.
  *  The collection pages have a card of their own, in shop-card.tsx. */
-export function ProductCard({ p, related = false, gift = false, finish, onAdded }: { p: Product; related?: boolean; /** Not for the visitor's own wrist: always ask for the size. */ gift?: boolean; finish?: string; /** Adds without opening the bag, and says what was added. */ onAdded?: (ref: string) => void }) {
-  const shop = useShop(), wrist = gift ? null : shop.wrist;
+export function ProductCard({ p, related = false, giftWrist, finish, onAdded }: { p: Product; related?: boolean; /** A gift, for this wrist and not the visitor's own; null when the size is not known, so it is asked for. */ giftWrist?: number | null; finish?: string; /** Adds without opening the bag, and says what was added. */ onAdded?: (ref: string) => void }) {
+  const shop = useShop(), gift = giftWrist !== undefined, wrist = gift ? giftWrist : shop.wrist;
   const t = (id: string) => (related ? `related-${id}` : `product-${id}`);
   const [sel, setSel] = useState<Selection>(() => completeSelection(p, { finish }));
   useEffect(() => setSel(completeSelection(p, { finish })), [p, finish]);
-  const o = offerOf(p, sel, wrist);
+  const o = offerOf(p, sel, wrist, !gift);
   return (
     <article data-testid={related ? "related-card" : "product-card"} className="relative flex h-full flex-col">
       <Link href={productHref(p, sel.finish ? { finish: sel.finish } : {})} className="block">

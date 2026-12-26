@@ -201,7 +201,7 @@ export function ShopView({ products }: { products: Product[] }) {
         <section aria-labelledby="goes-with" className="pt-20 lg:pt-28">
           <h2 id="goes-with" className="text-section">{list.length > 1 ? "Goes with these" : "Goes with it"}</h2>
           <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3 lg:gap-x-10">
-            {beside.map((p, i) => <div key={p.slug} className={cn(i === 2 && "max-lg:hidden")}><ProductCard p={p} related gift={gift} finish={shownIn(p, view.metals).finish} onAdded={onAdded} /></div>)}
+            {beside.map((p, i) => <div key={p.slug} className={cn(i === 2 && "max-lg:hidden")}><ProductCard p={p} related giftWrist={gift ? null : undefined} finish={shownIn(p, view.metals).finish} onAdded={onAdded} /></div>)}
           </div>
         </section>
       )}

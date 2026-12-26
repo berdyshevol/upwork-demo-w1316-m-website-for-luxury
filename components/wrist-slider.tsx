@@ -52,6 +52,6 @@ export function DrawnNote({ still, showing = "a 6 in wrist" }: { still?: boolean
   );
 }
 
-export function OutsideRange() {
-  return <p className="text-sm text-soft">Under 5 or over 7 in? <Link href="/contact" className="link text-ink">Ask us about your size</Link></p>;
+export function OutsideRange({ piece }: { /** The piece it is about: it goes along to the contact page. */ piece?: string }) {
+  return <p className="text-sm text-soft">Under 5 or over 7 in? <Link href={`/contact?about=size${piece ? `&piece=${piece}` : ""}`} className="link text-ink">Ask us about your size</Link></p>;
 }

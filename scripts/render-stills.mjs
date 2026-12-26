@@ -4,7 +4,7 @@
 //   node scripts/render-stills.mjs            all pictures
 //   node scripts/render-stills.mjs marisol    only those whose name contains "marisol"
 //   node scripts/render-stills.mjs -piece     only one view of them
-//   node scripts/render-stills.mjs stage/     only one kind: card/, bead/, macro/, set/, stage/ or line/
+//   node scripts/render-stills.mjs stage/     only one kind: card/, bead/, bench/, macro/, set/, stage/ or line/
 //
 // The deployment never runs this. `pnpm test` fails if a picture is missing.
 import fs from "node:fs";
@@ -54,8 +54,10 @@ const jobs = await tab.evaluate(async () => {
     out.push({ kind: "line", id, refs: [makeRef(p, { finish })], view: "crop" });
   }
   // One bead of each material, for the tray above the collection.
-  const { BEADS } = await import("/lib/beads.ts");
-  for (const id of Object.keys(BEADS)) out.push({ kind: "bead", id });
+  const { BEADS } = await import("/lib/beads.ts"), { BENCH, LARGE_BEADS } = await import("/lib/renders.ts");
+  for (const id of Object.keys(BEADS)) out.push({ kind: "bead", id, large: LARGE_BEADS.includes(id) });
+  // The bench of the about page.
+  for (const view of ["desk", "phone"]) out.push({ kind: "bench", id: view, ...BENCH[view] });
   return out;
 });
 
@@ -70,12 +72,16 @@ const draw = (job, view, px) => tab.evaluate(async ([job, view, px, font]) => {
     const disc = job.id === "clay", r = 2.4;
     return S.card({ kind: "bead", metal: "yellow", strands: [{ key: "", r, pitch: disc ? 1 : r * 2, disc, beads: [job.id], counts: [], n: 1 }] }, px, font);
   }
+  if (job.kind === "bench") {
+    const { BENCHES } = await import("/scripts/bench-scene.ts"), { pieceOf } = await import("/lib/renders.ts"), bench = BENCHES[job.id];
+    return S.card({ kind: "line", metal: "yellow", strands: bench.rows.map((r) => pieceOf([r.slug]).strands[0]), bench }, px, font, { h: job.h, mm: job.mm, macro: true });
+  }
   if (job.kind === "macro") {
     const { MACRO, macroMm, macroPiece } = await import("/lib/renders.ts"), { parseRef } = await import("/lib/catalog.ts");
     const { w, h } = MACRO[view], mm = macroMm(parseRef(job.refs[0]).product, view);
     return S.card(macroPiece(job.refs[0], mm), px, font, { h: Math.round((px * h) / w), mm, macro: true });
   }
-  const { pieceOf } = await import("/lib/renders.ts"), { parseRef } = await import("/lib/catalog.ts");
+  const { pieceOf } = await import("/lib/renders.ts");
   if (job.kind === "line") {
     const { LINES, PIECE, middled, pieceBeads } = await import("/lib/renders.ts"), ends = view === "piece", { h, w, mm } = ends ? PIECE : LINES[view], piece = pieceOf(job.refs);
     piece.kind = "line";
@@ -83,10 +89,20 @@ const draw = (job, view, px) => tab.evaluate(async ([job, view, px, font]) => {
     if (ends) piece.strands[0].beads = middled(piece.strands[0].beads, piece.strands[0].n);
     return S.card(piece, px, font, { h: Math.round((px * h) / w), mm, ends });
   }
-  // A set may hold earrings too; its picture shows the bracelets.
-  const refs = job.kind === "set" ? job.refs.filter((r) => parseRef(r).product.category === "bracelets") : job.refs;
-  return S.card(pieceOf(refs), px, font);
+  if (job.kind === "set") return S.card((await import("/scripts/set-scenes.ts")).setPiece(job.id, job.refs), px, font);
+  return S.card(pieceOf(job.refs), px, font);
 }, [job, view, px, FONT]).then((url) => Buffer.from(url.split(",")[1], "base64"));
+
+/** The page colour, from the design tokens. */
+const PAGE = fs.readFileSync(path.join(ROOT, "tailwind.config.ts"), "utf8").match(/page: "(#\w+)"/)[1];
+/** Wide soft shadows weigh twice as much in the alpha channel as in the colours, so a picture that is mostly
+ *  shadow gets them in its colours, on the page colour, and is transparent only towards its top and bottom. */
+async function onPage(png, width) {
+  const { data, info } = await sharp(png).resize({ width, kernel: "lanczos3" }).flatten({ background: PAGE }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { height } = info, ramp = Buffer.alloc(width * height, 255), edge = Math.round(height * 0.07);
+  for (let y = 0; y < edge; y++) { const a = Math.round((255 * y) / edge); ramp.fill(a, y * width, (y + 1) * width); ramp.fill(a, (height - 1 - y) * width, (height - y) * width); }
+  return sharp(data, { raw: info }).joinChannel(ramp, { raw: { width, height, channels: 1 } }).png().toBuffer();
+}
 
 let bytes = 0, files = 0;
 async function save(png, width, name, quality, alphaQuality = 90) { // below 90 the soft shadows show steps
@@ -111,7 +127,12 @@ for (const job of jobs.filter((j) => `${j.kind}/${j.id}${j.view ? `-${j.view}` :
     const most = job.view === "desk" ? 128_000 : 40_000; // finer pictures are pressed harder until they fit
     for (const w of widths) for (let q = 78; q >= 42; q -= 6) if ((await save(png, w, `macro/${job.id}-${job.view}-${w}.webp`, q, job.view === "desk" ? 90 : 80)) <= most) break;
   } else if (job.kind === "bead") {
-    await save(await draw(job, null, 1152), 192, `bead/${job.id}.webp`, 86, 100);
+    const png = await draw(job, null, 1152);
+    await save(png, 192, `bead/${job.id}.webp`, 86, 100);
+    if (job.large) await save(png, 384, `bead/${job.id}-384.webp`, 86, 100);
+  } else if (job.kind === "bench") {
+    const png = await draw(job, null, job.w), most = { 2400: 300_000, 1440: 150_000, 1170: 95_000, 780: 55_000 };
+    for (const w of job.widths) { const flat = await onPage(png, w); for (let q = 88; q >= 60; q -= 4) if ((await save(flat, w, `bench/${job.id}-${w}.webp`, q, 100)) <= most[w]) { console.log(job.id, w, q); break; } }
   } else {
     const png = await draw(job, null, job.lead ? 2880 : 1920);
     for (const w of [360, 480, 960]) await save(png, w, `${job.kind}/${job.id}-${w}.webp`, w === 960 ? 82 : 76);

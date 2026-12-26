@@ -37,6 +37,12 @@ export const CARE_GUIDE = [
   { title: "The stretch cord", text: all(CORD) },
 ];
 
+/** The two lines the about page borrows, so it can never say something else than /care. */
+export const IN_SHORT = {
+  gold: `${GOLD.is} ${GOLD.not}`,
+  natural: `Freshwater pearls are near round, never perfectly round, and stones vary too: ${STONE.is[0].toLowerCase()}${STONE.is.slice(1)}`,
+};
+
 const gold = `${GOLD.is} ${GOLD.keep}`, pearl = `${PEARL.wear} ${PEARL.keep}`, delicate = `${STONE.is} ${STONE.dry}`, hard = `${STONE.is} ${STONE.keep}`;
 /** One or two sentences per material. A bead added to lib/beads.ts without care advice does not compile. */
 export const CARE: Record<BeadId, string> = {

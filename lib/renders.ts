@@ -1,5 +1,6 @@
 import type { BeadId } from "./beads";
 import { completeSelection, metalOf, parseRef, PRODUCTS, type Product, type Selection } from "./catalog";
+import { SIZE_CHART } from "./options";
 import { strandOf, type StrandSpec } from "./strand";
 import { beadCount, DISC_MM } from "./wrist";
 
@@ -17,6 +18,9 @@ export const cardSrcSet = (p: Product, sel: Selection) => widths(`/renders/card/
 export const leadSrcSet = (p: Product, sel: Selection) => cardSrcSet(p, sel) + (p.options.initial ? "" : `, /renders/card/${pictureId(p, sel)}-1440.webp 1440w`);
 /** One bead of a material, 192 px square with the bead at half its width. */
 export const beadSrc = (id: BeadId) => `/renders/bead/${id}.webp`;
+/** These three stand large on the about page, so each also has a file twice as wide. */
+export const LARGE_BEADS = ["yellow", "pearl", "lapis"] as const;
+export const largeBeadSrcSet = (id: (typeof LARGE_BEADS)[number]) => `${beadSrc(id)} 192w, /renders/bead/${id}-384.webp 384w`;
 export const setSrcSet = (slug: string) => widths(`/renders/set/${slug}`);
 /** The stacks also have a large picture, for the wide screens of the home page only. */
 export const bigSetSrcSet = (slug: string) => `${setSrcSet(slug)}, /renders/set/${slug}-1600.webp 1600w`;
@@ -32,6 +36,11 @@ export const pieceBeads = (pitch: number) => Math.floor((PIECE.mm - 6.5) / pitch
 /** The empty part of that picture before the first bead, as a share of its width. */
 export const pieceMargin = (p: Product) => { const pitch = p.strand.shape === "disc" ? DISC_MM : p.strand.size; return (1 - (pieceBeads(pitch) * pitch) / PIECE.mm) / 2; };
 export const pieceSrcSet = (p: Product, sel: Selection) => PIECE.widths.map((w) => `/renders/line/${pictureId(p, sel)}-piece-${w}.webp ${w}w`).join(", ");
+/** The bench of the about page, one strand finished and three still being strung. A phone has its own view, closer up. */
+export const BENCH_STRANDS = ["aurelia", "marisol", "celeste-lapis", "noir-onyx"] as const;
+export const BENCH = { desk: { w: 2880, h: 1240, mm: 104, widths: [2400, 1440] }, phone: { w: 1560, h: 1560, mm: 50, widths: [1170, 780] } } as const;
+export type BenchView = keyof typeof BENCH;
+export const benchSrcSet = (view: BenchView) => BENCH[view].widths.map((w) => `/renders/bench/${view}-${w}.webp ${w}w`).join(", ");
 /** One strand for each material in the shop menu. */
 export const MENU_LINES = { gold: "aurelia-yellow", silver: "aurelia-silver", pearl: "marisol-yellow", stone: "celeste-lapis-yellow" } as const;
 
@@ -71,9 +80,9 @@ export function macroPiece(ref: string, mm: number) {
 export function pieceOf(refs: string[]): { kind: "bracelets" | "necklaces" | "rings" | "hoops" | "drops"; strands: (StrandSpec & { n: number })[]; metal: BeadId } {
   const items = refs.map((r) => parseRef(r)!), { product: p, sel } = items[0];
   const kind = p.category !== "earrings" ? p.category : p.strand.drop ? "drops" : "hoops";
-  // Inside lengths in inches: a Classic bracelet, the chosen necklace, a US 7 ring, a 1 in hoop.
-  const inside = { bracelets: 6.5, necklaces: 17, rings: 2.14, hoops: 3.1, drops: 1 }[kind];
-  return { kind, metal: metalOf(sel), strands: items.map((i) => ({ ...strandOf(i.product, i.sel), n: beadCount(i.product, inside) })) };
+  // Inside lengths in inches: a bracelet in its own size, Classic unless the ref names another, the usual necklace, a US 7 ring, a 1 in hoop.
+  const inside = (s: Selection) => (kind === "bracelets" ? SIZE_CHART.find((z) => z.id === s.size)!.inside : { necklaces: 17, rings: 2.14, hoops: 3.1, drops: 1 }[kind]);
+  return { kind, metal: metalOf(sel), strands: items.map((i) => ({ ...strandOf(i.product, i.sel), n: beadCount(i.product, inside(i.sel)) })) };
 }
 
 /** The live stage's still versions. The home page also has one at 5 in, where its opening move begins. */

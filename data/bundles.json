@@ -19,5 +19,5 @@
     "description": "The same pearl bracelet twice, in two sizes. For a mother and daughter, or for the friend who always borrows yours." },
   { "slug": "her-letter", "kind": "gift-set", "name": "Her Letter",
     "pieces": ["cordelia-initial", "aurelia-hoops"],
-    "description": "An initial bracelet with matching beaded hoops. Swap the letter to hers before you add it." }
+    "description": "An initial bracelet with beaded hoops to match. You choose her letter." }
 ]

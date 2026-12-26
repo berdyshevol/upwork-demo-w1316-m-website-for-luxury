@@ -2,33 +2,38 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { Product } from "@/lib/catalog";
-import { OPTIONS, RING_MM } from "@/lib/options";
-import { fitFor, wristText } from "@/lib/wrist";
+import { OPTIONS, RING_MM, SIZE_CHART } from "@/lib/options";
+import { fitFor, wristText, type SizeId } from "@/lib/wrist";
 import { choiceClass } from "./option-picker";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { OutsideRange, WristSlider } from "./wrist-slider";
+import { cn } from "@/lib/utils";
 
 const cm = (inches: number) => (inches * 2.54).toFixed(1);
 
 /** A link to the size guide that opens the short version on the spot. Without JavaScript it is simply the link.
- *  Nothing changes on the page until "Use this size". */
-function Sheet({ title, intro, onOpen, onUse, children }: { title: string; intro: string; onOpen: () => void; onUse: () => void; children: React.ReactNode }) {
+ *  Nothing changes on the page until "Use this size", or until a row is pressed where there is no such button. */
+function Sheet({ title, intro, label = "How to measure", className, onOpen, onUse, focusAfter, children }: {
+  title: string; intro: string; label?: string; className?: string; onOpen?: () => void; onUse?: () => void;
+  /** Where the focus goes when the link is no longer there. */ focusAfter?: string; children: React.ReactNode | ((close: () => void) => React.ReactNode);
+}) {
   const [open, setOpen] = useState(false), link = useRef<HTMLAnchorElement>(null);
+  const back = (e: Event) => { e.preventDefault(); (link.current?.offsetParent || !focusAfter ? link.current : document.querySelector<HTMLElement>(focusAfter))?.focus({ preventScroll: true }); };
   return (
     <>
       <Link
-        ref={link} href="/size-guide" aria-haspopup="dialog" className="link inline-flex min-h-11 items-center text-sm text-ink"
-        onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onOpen(); setOpen(true); }}
+        ref={link} href="/size-guide" aria-haspopup="dialog" className={cn("link inline-flex min-h-11 items-center text-sm text-ink", className)}
+        onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onOpen?.(); setOpen(true); }}
       >
-        How to measure
+        {label}
       </Link>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent sheet className="max-w-lg sm:p-8" data-testid="measure-sheet" onCloseAutoFocus={(e) => { e.preventDefault(); link.current?.focus({ preventScroll: true }); }}>
+        <DialogContent sheet className="max-w-lg sm:p-8" data-testid="measure-sheet" onCloseAutoFocus={back}>
           <DialogTitle className="pr-12 font-serif text-3xl">{title}</DialogTitle>
           <DialogDescription className="mt-2 text-soft">{intro}</DialogDescription>
-          {children}
-          <Button size="lg" className="mt-4 w-full" onClick={() => { onUse(); setOpen(false); }}>Use this size</Button>
+          {typeof children === "function" ? children(() => setOpen(false)) : children}
+          {onUse && <Button size="lg" className="mt-4 w-full" onClick={() => { onUse(); setOpen(false); }}>Use this size</Button>}
           <Link href="/size-guide" className="link mt-1 flex min-h-11 items-center justify-center text-sm">The full size guide</Link>
         </DialogContent>
       </Dialog>
@@ -50,7 +55,7 @@ export function MeasureWrist({ product, wrist, onUse }: { product: Product; wris
       {fit.note && <p className="text-soft">{fit.note}</p>}
       <div className="mt-2"><WristSlider value={trying} onChange={setTrying} label="Wrist" size={fit.label} plain /></div>
       <p className="mt-3">Between two sizes? Take the larger one.</p>
-      <div className="mt-1"><OutsideRange /></div>
+      <div className="mt-1"><OutsideRange piece={product.slug} /></div>
     </Sheet>
   );
 }
@@ -68,6 +73,31 @@ export function MeasureRing({ size, offered, onUse }: { size: string; offered: s
           </label>
         ))}
       </fieldset>
+    </Sheet>
+  );
+}
+
+/** Across the inside of a bracelet that lies flat, in whole millimetres. */
+export const acrossMm = (inside: number) => Math.round((inside * 25.4) / Math.PI);
+
+/** For a gift: her size from a bracelet she already wears. Pressing a row chooses it. */
+export function MeasureBracelet({ hidden, onUse, focusAfter }: { hidden: boolean; onUse: (id: SizeId) => void; focusAfter: string }) {
+  return (
+    <Sheet title="Measure one she already wears" label="Measure one she already wears" className={cn("text-base", hidden && "hidden")} focusAfter={focusAfter} intro="Lay the bracelet flat, as a circle. Measure straight across the inside, from bead to bead, and choose the nearest.">
+      {(close) => (
+        <>
+          <ul className="mt-4 divide-y divide-line border-y border-line">
+            {SIZE_CHART.map((s) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => { onUse(s.id); close(); }} className="group flex min-h-14 w-full items-center justify-between gap-4 text-left">
+                  <span className="font-medium group-hover:underline group-hover:underline-offset-[6px]">{s.label}</span><span className="text-soft">about {acrossMm(s.inside)} mm</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4">Between two sizes, the larger one is better.</p>
+        </>
+      )}
     </Sheet>
   );
 }

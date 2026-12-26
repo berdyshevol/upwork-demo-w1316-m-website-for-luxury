@@ -18,7 +18,8 @@ export interface Offer {
   /** `size` is worth saying even where the page has already named the wrist: a loose fit, or none. */
   odd: boolean;
 }
-export function offerOf(p: Product, sel: Selection, wrist: number | null): Offer {
+/** `own`: the wrist is the visitor's. For somebody else's the size is named, but never called "your size". */
+export function offerOf(p: Product, sel: Selection, wrist: number | null, own = true): Offer {
   const fit = wrist !== null && p.options.size ? fitFor(p, wrist) : null, mine = inSize(p, sel, wrist);
   const { min, max } = priceRange(p, sel.finish ? { finish: sel.finish } : {});
   const soldOut = p.soldOut === true, inStock = isAvailable(p, mine);
@@ -27,7 +28,7 @@ export function offerOf(p: Product, sel: Selection, wrist: number | null): Offer
     price: fit ? priceOf(p, mine) : min,
     from: !fit && min !== max,
     canAdd: fit ? fit.size !== null && inStock : !soldOut,
-    size: !fit || soldOut ? "" : fit.size === null ? `Not made in ${fit.wanted.label}` : !inStock ? `Sold out in ${fit.label}` : fit.loose ? `${fit.label}, a loose fit` : `Your size, ${fit.label}`,
+    size: !fit || soldOut ? "" : fit.size === null ? `Not made in ${fit.wanted.label}` : !inStock ? `Sold out in ${fit.label}` : fit.loose ? `${fit.label}, a loose fit` : own ? `Your size, ${fit.label}` : fit.label,
   };
 }
 

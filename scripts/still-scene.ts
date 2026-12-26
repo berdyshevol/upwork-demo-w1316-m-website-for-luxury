@@ -1,7 +1,8 @@
 import { beadBatch, beadList, camera, createStage, kit, letterTexture, newOn, wristX, type Shot, type Strand } from "../components/mandrel/engine";
 import { BALL_VS, beadFS, discVS } from "../components/mandrel/shaders";
+import type { Bench } from "./bench-scene";
 import { MACRO } from "./macro-look";
-import { METAL } from "../components/mandrel/looks";
+import { METAL, PEARL } from "../components/mandrel/looks";
 import { SHOTS } from "../components/mandrel/shots";
 import type { BeadId } from "../lib/beads";
 import type { StrandSpec } from "../lib/strand";
@@ -11,7 +12,8 @@ import type { StrandSpec } from "../lib/strand";
 const PAGE = [0.79, 0.805, 0.79], MAX = 3000, LIGHT = -0.55;
 type V3 = [number, number, number];
 
-export interface Piece { kind: "bracelets" | "necklaces" | "rings" | "hoops" | "drops" | "line" | "bead"; strands: (StrandSpec & { n: number })[]; metal: BeadId }
+export interface Piece { kind: "bracelets" | "necklaces" | "rings" | "hoops" | "drops" | "line" | "bead"; strands: (StrandSpec & { n: number })[]; metal: BeadId; /** One row for each strand, all on one bench. */ bench?: Bench; /** Pieces side by side, each laid as it would be alone. */ group?: Group }
+export interface Group { mm: number; y: number; parts: { piece: Piece; x: number; z: number }[] }
 
 /** `macro`: the beads fill the picture. `ends`: a short piece with both ends in the picture. */
 export interface Strip { h: number; mm: number; macro?: boolean; ends?: boolean }
@@ -30,6 +32,14 @@ float a=1.-mix(1.,sky,.72)*mix(1.,min(1.,lamp),.34);a*=uSoft>0.?pow(smoothstep(u
 
 /** Places a piece on the table and says where its middle is. */
 function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<typeof beadList>, macro = false) {
+  if (piece.group) {
+    for (const { piece: part, x, z } of piece.group.parts) {
+      const from = [list.n, small.n];
+      lay(part, list, small);
+      [list, small].forEach((l, i) => { for (let k = from[i]; k < l.n; k++) { l.pos[k * 4] += x; l.pos[k * 4 + 2] += z; } });
+    }
+    return;
+  }
   const link = (first: number, closed: boolean) => {
     for (let k = first; k < list.n; k++) {
       list.link[k * 4] = k > first ? k - 1 : closed ? list.n - 1 : -1;
@@ -56,8 +66,7 @@ function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<
     link(first, share === 1);
     return len[N];
   };
-  const wire = (path: (t: number) => V3, r: number, id: BeadId) => {
-    const steps = macro ? 1200 : 260; // up close the steps of the wire would show as ribs
+  const wire = (path: (t: number) => V3, r: number, id: BeadId, steps = macro ? 1200 : 260) => { // up close the steps of the wire would show as ribs
     for (let i = 0; i <= steps; i++) {
       const p = path(i / steps), q = path(i / steps + 0.001), t = q.map((v, c) => v - p[c]) as V3, l = Math.hypot(...t) || 1;
       const b = small.add(p[0], p[1], p[2], r, id, 0);
@@ -65,6 +74,7 @@ function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<
     }
   };
   const TAU = Math.PI * 2;
+  if (piece.bench) return layBench(piece.strands, piece.bench, list, wire);
   if (piece.kind === "bracelets" || piece.kind === "rings") {
     let y = 0, before = 0;
     const starts: number[] = [];
@@ -137,6 +147,43 @@ function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<
   }
 }
 
+/** Four strands side by side. The strung part runs out of the picture on the left; what is not strung yet is
+ *  bare cord with a few loose beads, and the cord drops from the last bead down to the bench. */
+function layBench(strands: Piece["strands"], bench: Bench, list: ReturnType<typeof beadList>, wire: (path: (t: number) => V3, r: number, id: BeadId, steps: number) => void) {
+  const CORD = 0.28, starts: number[] = [];
+  bench.rows.forEach((row, k) => {
+    const s = strands[k], len = s.beads.length, first = list.n;
+    const z = (x: number) => row.z + 0.35 * Math.sin(x * 0.05 + k * 2.1) + (x > row.end ? row.sag * (1 - Math.cos((x - row.end) * 0.075)) : 0);
+    const put = (x: number, bead: number, seed: number) => {
+      const dz = z(x + 0.1) - z(x - 0.1), l = Math.hypot(0.2, dz), b = list.add(x, s.r, z(x), s.r, s.beads[((bead % len) + len) % len], seed + row.seed);
+      list.axis.set([0.2 / l, 0, dz / l, s.disc ? s.pitch * 0.47 : 0], b * 4);
+    };
+    starts.push(first);
+    for (let x = row.end - s.pitch / 2, i = 0; x > -bench.half; x -= s.pitch, i++) put(x, i + row.from, i);
+    for (let q = first; q < list.n; q++) { list.link[q * 4] = q + 1 < list.n ? q + 1 : -1; list.link[q * 4 + 1] = q > first ? q - 1 : -1; }
+    row.loose.forEach((gap, j) => put(row.end + gap, row.from - 1 - j, j + 77));
+    if (!row.tail) return;
+    const bare = row.end + (row.loose.at(-1) ?? 0) + 1;
+    wire((t) => {
+      const x = row.end - 3 + t * (row.tail + 3), down = 1 - Math.min(1, Math.max(0, x - bare) / 24);
+      return [x, CORD + (s.r - CORD) * down ** 3, z(x)];
+    }, CORD - 0.02, "clay", 900);
+  });
+  // Pearls take a soft tint from the strand beside them. In polished metal or stone it would be one small dark
+  // dot low on each bead, like a drilled hole, so those reflect only their own strand.
+  starts.forEach((from, k) => {
+    for (const [slot, a, b] of [[2, starts[k - 1], from], [3, starts[k + 1], starts[k + 2] ?? list.n]] as const) {
+      if (a === undefined) continue;
+      for (let i = from; i < (starts[k + 1] ?? list.n); i++) {
+        if (list.col[i * 4 + 3] !== PEARL) continue;
+        let best = -1, reach = 12;
+        for (let j = a; j < b; j++) { const d = Math.hypot(...[0, 1, 2].map((c) => list.pos[i * 4 + c] - list.pos[j * 4 + c])); if (d < reach) { reach = d; best = j; } }
+        list.link[i * 4 + slot] = best;
+      }
+    }
+  });
+}
+
 /** A tray picture is twice as wide as the 4.8 mm bead in it, so the shadow ends well inside. */
 const BEAD_MM = 9.6;
 const table = (mm: number, y: number): Shot => ({ w: 1, h: 1, mm, target: [0, y, 0], yaw: 0.16, pitch: 0.62, sx: 0, sy: 0, px: 0.5, py: 0.5 });
@@ -164,9 +211,11 @@ async function tableScene(canvas: HTMLCanvasElement, font: string) {
     engrave(piece.strands.find((s) => s.letter !== undefined)?.letter);
     let shot = CARD[piece.kind];
     const pile = piece.strands.reduce((h, s) => h + s.r * 2, 0);
-    if (piece.kind === "bracelets") shot = { ...shot, target: [0, pile * 0.42, 0], mm: shot.mm + Math.max(0, pile - 12) * 0.55 };
+    if (piece.group) shot = table(piece.group.mm, piece.group.y);
+    else if (piece.kind === "bracelets") shot = { ...shot, target: [0, pile * 0.42, 0], mm: shot.mm + Math.max(0, pile - 12) * 0.55 };
     if (strip) shot = { ...CARD.line, w: px, h, mm: strip.mm };
-    if (strip?.macro) shot.target = [0, piece.strands[0].r * 0.9, 0.3];
+    if (piece.bench) { shot.pitch = piece.bench.pitch; shot.target = [0, 1.5, 0]; }
+    else if (strip?.macro) shot.target = [0, piece.strands[0].r * 0.9, 0.3];
     // The lens is set by the height, so in a wide strip the beads at both ends stay round.
     const { vp, cam } = camera(shot, px / h, (0.3 * h) / px);
     gl.viewport(0, 0, px, h);
@@ -192,8 +241,8 @@ async function tableScene(canvas: HTMLCanvasElement, font: string) {
     const flat = piece.strands.find((s) => s.disc);
     gl.uniform1f(shade.u.uThin, strip?.macro && small.n ? 0.05 : flat && piece.kind !== "bead" ? (1.6 * flat.pitch) / (flat.r * 2) : 1);
     // Gone before the edge, so rows never show a band between them.
-    gl.uniform1f(shade.u.uLine, strip ? (strip.macro ? (0.485 * strip.mm * h) / px / Math.sin(shot.pitch) : 7.4) : 0);
-    gl.uniform1f(shade.u.uSoft, strip?.macro ? 0.12 : 0);
+    gl.uniform1f(shade.u.uLine, piece.bench ? 30 : strip ? (strip.macro ? (0.485 * strip.mm * h) / px / Math.sin(shot.pitch) : 7.4) : 0);
+    gl.uniform1f(shade.u.uSoft, piece.bench ? 0.5 : strip?.macro ? 0.12 : 0);
     gl.uniform1f(shade.u.uEnd, strip?.ends || (strip && piece.kind === "drops") ? strip.mm / 2 : 0);
     gl.depthMask(false);
     gl.bindVertexArray(quad);

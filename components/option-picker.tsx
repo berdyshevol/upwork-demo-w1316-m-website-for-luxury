@@ -2,6 +2,7 @@
 import { useId } from "react";
 import { BEADS, type BeadId } from "@/lib/beads";
 import { completeSelection, formatPrice, isAvailable, optionsOf, priceOf, type Product, type Selection } from "@/lib/catalog";
+import type { OptionId } from "@/lib/options";
 import { cn } from "@/lib/utils";
 
 export function Swatch({ finish, className }: { finish: string; className?: string }) {
@@ -35,11 +36,12 @@ export const choiceClass = (on: boolean, out = false, off = false) =>
 export const fieldClass = "h-11 rounded border border-edge bg-transparent px-3";
 
 /** Small dropdowns for the same options, for rows in the stack builder and in sets. */
-export function OptionSelects({ product, sel, onChange, label, skip = [] }: { product: Product; sel: Selection; onChange: (sel: Selection) => void; label: string; skip?: string[] }) {
+export function OptionSelects({ product, sel, onChange, label, skip = [], open = [] }: { product: Product; sel: Selection; onChange: (sel: Selection, id: OptionId) => void; label: string; skip?: string[]; /** Not chosen yet: these read "Choose" and hold no value. */ open?: OptionId[] }) {
   return (
     <>
       {optionsOf(product).filter((o) => !skip.includes(o.id)).map((o) => (
-        <select key={o.id} aria-label={`${o.label} for ${label}`} value={sel[o.id]} onChange={(e) => onChange({ ...sel, [o.id]: e.target.value })} className={cn(fieldClass, "max-w-full text-sm")}>
+        <select key={o.id} aria-label={`${o.label} for ${label}`} value={open.includes(o.id) ? "" : sel[o.id]} onChange={(e) => onChange({ ...sel, [o.id]: e.target.value }, o.id)} className={cn(fieldClass, "max-w-full text-sm")}>
+          {open.includes(o.id) && <option value="" disabled>Choose{o.id === "initial" ? " a letter" : ` a ${o.label.toLowerCase()}`}</option>}
           {o.values.map((v) => {
             const next = { ...sel, [o.id]: v.id }, price = priceOf(product, next);
             return (

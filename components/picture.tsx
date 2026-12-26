@@ -1,5 +1,5 @@
 import { bigSetSrcSet, cardSrcSet, lineSrcSet, pictureId, setSrcSet } from "@/lib/renders";
-import type { Bundle } from "@/lib/bundles";
+import { itemsOf, type Bundle } from "@/lib/bundles";
 import type { Product, Selection } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +40,8 @@ export function BigSetPicture({ bundle: b, className }: { bundle: Bundle; classN
   );
 }
 
-/** A ready-made set, piled as it would be worn. */
+/** A ready-made set: a stack is piled as it would be worn, the pieces of a gift set may lie side by side. */
 export function SetPicture({ bundle: b, decorative, ...rest }: { bundle: Bundle } & Shared) {
-  return <Still srcSet={setSrcSet(b.slug)} alt={decorative ? "" : `${b.name}, the bracelets one on top of another`} {...rest} />;
+  const what = b.kind === "stack" ? "the bracelets one on top of another" : itemsOf(b.pieces).map((i) => i.product.name).join(" and ");
+  return <Still srcSet={setSrcSet(b.slug)} alt={decorative ? "" : `${b.name}, ${what}`} {...rest} />;
 }
