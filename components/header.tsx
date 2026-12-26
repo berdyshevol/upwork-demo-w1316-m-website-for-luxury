@@ -51,7 +51,7 @@ export function Header() {
           <nav aria-label="Main" className="hidden items-center gap-5 whitespace-nowrap lg:flex xl:gap-7">
             <ShopMenu here={here("/shop") ?? here("/product")} />
             {NAV.map((l) => (
-              <Link key={l.href} href={l.href} aria-current={here(l.href)} className={cn("nav-link", l.href === "/about" && "max-xl:hidden")}>
+              <Link key={l.href} href={l.href} aria-current={here(l.href)} className="nav-link">
                 <span>{l.label}</span>
                 {l.href === "/stack" && <Count n={stack.length} label={`${stack.length} in your stack`} testId="stack-count" className="flex h-6 min-w-6 items-center justify-center rounded-full border border-edge px-1 text-sm leading-none" />}
               </Link>

@@ -133,7 +133,7 @@ export function BraceletView({ product: p, initial, asked, askedLetter }: { prod
       </section>
 
       <EnlargedStrip product={p} sel={sel} />
-      <ProductWords p={p} sel={sel} />
+      <ProductWords p={p} sel={sel} ok={ok} />
       <WornWith product={p} finish={finish} />
 
       <BuyBar

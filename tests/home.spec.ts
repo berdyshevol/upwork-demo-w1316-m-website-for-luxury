@@ -25,6 +25,58 @@ test("first screen: the mandrel, the reading, the slider and the button need no 
   }
 });
 
+test("the slider and the buttons keep to the page margin, also at 320 px", async ({ page, isMobile }) => {
+  for (const width of isMobile ? [320, 344, 360, 390] : [768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const margin = (await page.getByTestId("reading").boundingBox())!.x;
+    for (const el of [page.getByTestId("wrist"), page.getByRole("link", { name: "Shop in your size" }), page.getByRole("region", { name: "Strung to your wrist" }).getByRole("link", { name: "Build a stack" })]) {
+      const b = (await el.boundingBox())!;
+      expect(b.x, `${width} px`).toBeGreaterThanOrEqual(margin - 1);
+      expect(b.x + b.width, `${width} px`).toBeLessThanOrEqual(width - margin + 1);
+    }
+  }
+});
+
+test("a phone held sideways: the whole picture and the slider are on screen together, and work together", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phone only");
+  // The last two are what a phone browser leaves below its own bars.
+  for (const [width, height] of [[844, 390], [932, 430], [740, 360], [667, 375], [568, 320], [844, 340]]) {
+    const where = `${width} x ${height}`;
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const header = await bottom(page.getByRole("banner")), stage = (await page.getByTestId("stage").boundingBox())!, wrist = (await page.getByTestId("wrist").boundingBox())!;
+    for (const el of [page.getByRole("heading", { level: 1 }), page.getByTestId("reading"), page.getByTestId("stage"), page.getByTestId("wrist")]) {
+      expect((await el.boundingBox())!.y, where).toBeGreaterThanOrEqual(header - 1);
+      expect(await bottom(el), where).toBeLessThanOrEqual(height);
+    }
+    expect(stage.height, where).toBeGreaterThanOrEqual(height * 0.6);
+    for (const name of ["Shop in your size", "Build a stack"]) {
+      const b = (await page.getByRole("region", { name: "Strung to your wrist" }).getByRole("link", { name }).boundingBox())!;
+      expect(b.x + b.width <= stage.x || b.y >= stage.y + stage.height, `${where}: ${name} is not under the picture`).toBe(true);
+    }
+    expect(wrist.width, where).toBeGreaterThanOrEqual(240);
+    expect(wrist.x + wrist.width <= stage.x || wrist.y >= stage.y + stage.height, `${where}: the slider stands beside the picture or below it`).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), where).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  await expect(page.getByTestId("stage")).toHaveAttribute("data-mode", "live", { timeout: 20_000 });
+  // The strands are whole: no bead is cut by the top or the bottom of the picture, on the widest wrist either.
+  for (const value of ["40", "56"]) {
+    const before = await page.getByTestId("reading").innerText();
+    await page.getByTestId("wrist").fill(value);
+    await expect(page.getByTestId("reading")).not.toHaveText(before);
+    await page.waitForTimeout(900);
+    const out = await page.evaluate(() => {
+      const c = document.querySelector("canvas") as HTMLCanvasElement & { stage: { beads(): { x: number; y: number; r: number }[] } };
+      return c.stage.beads().filter((b) => b.y - b.r < 0 || b.y + b.r > c.clientHeight || b.x - b.r < 0 || b.x + b.r > c.clientWidth).length;
+    });
+    expect(out, `beads cut at ${value}`).toBe(0);
+  }
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
 test("the focus ring of the slider stays on the grip and off the numbers", async ({ page }) => {
   await page.goto("/");
   const slider = page.getByTestId("wrist"), scale = slider.locator("xpath=following-sibling::div");
@@ -201,6 +253,20 @@ test("header: no bar above it, its height, the hairline after scrolling, and qui
   await expect(page.locator("footer")).toContainText(facts);
   await page.goto("/");
   await expect(page.locator("main")).toContainText(facts);
+});
+
+test("header: every link of the menu is there from 1024 px on, with air around the name", async ({ page, isMobile }) => {
+  test.skip(isMobile, "desktop navigation");
+  await page.goto("/stack?items=aurelia,marisol,celeste-lapis"); // the widest it gets: a number beside Build a stack
+  await expect(page.getByTestId("stack-count")).toHaveText("3");
+  for (const width of [1024, 1100, 1279, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const about = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" });
+    await expect(about).toBeVisible();
+    const a = (await about.boundingBox())!, name = (await page.getByRole("link", { name: /home$/ }).first().boundingBox())!;
+    expect(name.x - (a.x + a.width), `${width} px`).toBeGreaterThanOrEqual(32);
+    expect(Math.abs(name.x + name.width / 2 - width / 2), `${width} px: the name stays in the middle`).toBeLessThanOrEqual(1);
+  }
 });
 
 test("navigation marks the current section and closes the Shop menu with Escape", async ({ page, isMobile }) => {

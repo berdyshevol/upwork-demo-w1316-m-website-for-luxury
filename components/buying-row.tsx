@@ -31,7 +31,7 @@ export function BuyingRow({ reading, note, price, pieces = 1, control, letter, m
       {letter && <div className="col-span-2 mb-2 mt-1 lg:col-start-1 lg:col-end-5 lg:row-start-3 lg:mb-0 lg:mt-0">{letter}</div>}
       <div className="col-span-2 mt-1 lg:col-start-10 lg:col-end-13 lg:row-span-3 lg:row-start-2 lg:mt-3">
         <div ref={buy}><Button size="lg" className="w-full px-4" disabled={disabled} onClick={onBuy}>{label}</Button></div>
-        <p className="mt-2 text-sm text-soft"><span className="inline-block">Leaves in {POLICY.dispatch}.</span> <span className="inline-block">{POLICY.returnDays}-day returns.</span></p>
+        <p className="mt-2 text-sm text-soft">{disabled ? "Not available to order right now." : <><span className="inline-block">Leaves in {POLICY.dispatch}.</span> <span className="inline-block">{POLICY.returnDays}-day returns.</span></>}</p>
       </div>
       <div className={cn("col-span-2 mt-4 lg:col-start-1 lg:col-end-5 lg:row-span-2 lg:row-start-1 lg:mt-0")}>{metals}</div>
       {beads && <div className="col-span-2 mt-2 lg:col-start-1 lg:col-end-5 lg:row-start-3 lg:mt-0">{beads}</div>}

@@ -5,7 +5,7 @@ import { POLICY } from "@/lib/site";
 import { BeadPicture } from "./bead-tray";
 
 /** The words under every product: what it is, then one open row for each material in it. */
-export function ProductWords({ p, sel }: { p: Product; sel: Selection }) {
+export function ProductWords({ p, sel, ok }: { p: Product; sel: Selection; /** This choice can be bought. If not, nothing is said about when it leaves. */ ok: boolean }) {
   const standard = POLICY.shipping[0];
   return (
     <section aria-label="Description and care" className="mx-auto grid max-w-shop gap-y-10 px-gutter pt-12 lg:grid-cols-12 lg:gap-x-10 lg:pt-20 xl:gap-x-14">
@@ -15,7 +15,7 @@ export function ProductWords({ p, sel }: { p: Product; sel: Selection }) {
           <Row key={c.title} title={c.title} picture={c.id === "cord" ? <Cord /> : <BeadPicture id={c.id} className="[--b:34px]" />}>{c.text}</Row>
         ))}
         <Row title="Shipping and returns">
-          Leaves the studio in {POLICY.dispatch}. {standard.label} shipping is {formatPrice(standard.price)}, free from {formatPrice(POLICY.freeShippingFrom)}. Returns within {POLICY.returnDays} days, unworn.
+          {ok && <>Leaves the studio in {POLICY.dispatch}. </>}{standard.label} shipping is {formatPrice(standard.price)}, free from {formatPrice(POLICY.freeShippingFrom)}. Returns within {POLICY.returnDays} days, unworn.
           <span className="mt-1 flex flex-wrap gap-x-6"><Link href="/shipping" className="link inline-flex min-h-11 items-center text-ink">Shipping and returns</Link><Link href="/care" className="link inline-flex min-h-11 items-center text-ink">Materials and care</Link></span>
         </Row>
       </dl>

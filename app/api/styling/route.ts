@@ -38,6 +38,7 @@ export async function POST(req: Request) {
     body = await req.json();
   } catch {}
   const slugs = sanitizeStack(body.slugs);
+  if (!slugs.length) return NextResponse.json({ mode: "error", error: "The stack is empty." }, { status: 400 });
   const occasion = cleanOccasion(typeof body.occasion === "string" ? body.occasion : "");
   const prompt = buildPrompt(slugs, occasion);
   try {

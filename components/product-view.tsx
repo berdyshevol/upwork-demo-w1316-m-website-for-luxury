@@ -46,7 +46,7 @@ export function ProductView({ product: p, initial }: { product: Product; initial
         />
       </section>
       <EnlargedStrip product={p} sel={sel} />
-      <ProductWords p={p} sel={sel} />
+      <ProductWords p={p} sel={sel} ok={ok} />
       <WornWith product={p} finish={sel.finish} />
       <BuyBar show={hidden} price={price} about={[p.name, describeSelection(p, sel).split(", ").slice(1).join(", ")].filter(Boolean).join(", ")} label={label} name={ok ? `Add ${p.name} to bag` : undefined} disabled={!ok} onBuy={add} />
     </div>

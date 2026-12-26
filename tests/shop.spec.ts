@@ -105,6 +105,29 @@ test("product: sold-out pieces and choices cannot be bought", async ({ page }) =
   await expect(page.getByRole("button", { name: "Add to bag", exact: true })).toBeEnabled();
 });
 
+test("product: nothing that cannot be bought says when it leaves, in any metal or size", async ({ page }) => {
+  const main = page.getByRole("main"), promise = /leaves (the studio )?in/i;
+  await page.goto("/product/ombrine");
+  await expect(main.getByRole("button", { name: "Sold out", exact: true }).first()).toBeDisabled();
+  await expect(main).not.toContainText(promise);
+  await expect(main).toContainText("Not available to order right now");
+  // Only one metal in one size is sold out: the words follow the choice, both ways.
+  await page.goto("/product/solenne?finish=rose&size=petite");
+  await expect(main).not.toContainText(promise);
+  await page.getByText("Classic", { exact: true }).click();
+  await expect(page.getByTestId("buying-row")).toContainText("Leaves in 3 to 5 business days");
+  await expect(page.getByTestId("care")).toContainText("Leaves the studio in 3 to 5 business days");
+  await expect(main).not.toContainText("Not available to order");
+  await main.getByRole("button", { name: /^Petite/ }).click();
+  await expect(main).not.toContainText(promise);
+  // A size that is not made cannot be bought either.
+  await page.goto("/product/ombrine?size=grand");
+  await expect(main).not.toContainText(promise);
+  // The other kind of product page.
+  await page.goto("/product/perla-drops");
+  await expect(page.getByTestId("buying-row")).toContainText("Leaves in 3 to 5 business days");
+});
+
 test("product: the wrist picks a size, and the letter piece keeps its letter", async ({ page }) => {
   await page.goto("/product/cordelia-initial");
   await page.getByLabel("Letter").selectOption("M");

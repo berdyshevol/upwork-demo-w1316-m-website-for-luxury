@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { STACKABLE } from "../lib/catalog";
+import { OCCASIONS, seededNote } from "../lib/styling";
 import { buildStack } from "./helpers";
 
 // AC3: styling note returns tailored copy; with the key removed it still returns elegant seeded copy (FR4, FR5)
@@ -80,4 +82,37 @@ test("shoppers never read about keys, and the owner's page says what this deploy
   await page.goto("/settings");
   await expect(page.getByTestId("writer")).toContainText("On this site the notes are prepared");
   await expect(page.getByRole("main")).not.toContainText("shared key");
+});
+
+test("a note names the bracelets in the stack and no others", () => {
+  for (const refs of [["marisol"], ["aurelia"], ["marisol", "celeste-lapis"], ["aurelia", "marisol", "noir-onyx"]])
+    for (const o of [...OCCASIONS.map((x) => x.value), ""]) {
+      const { text } = seededNote(refs, o);
+      for (const p of STACKABLE) expect(text.includes(p.name), `${p.name} in the note for ${refs}`).toBe(refs.includes(p.slug));
+    }
+});
+
+test("empty stack: no note about pieces nobody chose, and an old note goes when its stack does", async ({ page }) => {
+  const ask = page.getByRole("button", { name: "Show my styling note" }), note = page.getByTestId("styling-note"), empty = page.getByTestId("note-empty");
+  await page.goto("/stack");
+  await expect(empty).toContainText("Add a bracelet to your stack first");
+  await page.getByLabel("Occasion or vibe").fill("a summer wedding");
+  await expect(ask).toBeDisabled();
+  await page.getByLabel("Occasion or vibe").press("Enter");
+  await page.waitForTimeout(500);
+  await expect(note).toHaveCount(0);
+  await page.getByRole("button", { name: "Add Marisol to stack" }).click();
+  await expect(empty).toHaveCount(0);
+  await ask.click();
+  await expect(note).toContainText("Marisol");
+  await expect(note).not.toContainText("Aurelia");
+  // Another stack is another note.
+  await page.getByRole("button", { name: "Clear stack" }).click();
+  await expect(note).toHaveCount(0);
+  await expect(empty).toBeVisible();
+  await page.getByRole("button", { name: "Add Celeste Lapis to stack" }).click();
+  await expect(note).toHaveCount(0);
+  await ask.click();
+  await expect(note).toContainText("Celeste Lapis");
+  await expect(note).not.toContainText("Marisol");
 });

@@ -25,8 +25,7 @@ export function cleanOccasion(raw: string): string {
 
 export function buildPrompt(slugs: string[], occasion: string): string {
   const pieces = itemsOf(slugs).map((i) => `${i.product.name} (${materialOf(i.product, i.sel)})`);
-  const list = pieces.length ? pieces.join("; ") : "no bracelets yet — suggest a starting trio from gold-filled, pearl and one stone";
-  return `Bracelet stack, wrist order top to bottom: ${list}. Occasion or vibe: ${cleanOccasion(occasion)}. In 3-4 sentences (under 110 words), tell the wearer how to wear this stack for the occasion: which wrist, what to pair it with (neckline, fabric, watch or rings), and one finishing tip. Mention the bracelets by name.`;
+  return `Bracelet stack, wrist order top to bottom: ${pieces.join("; ")}. Occasion or vibe: ${cleanOccasion(occasion)}. In 3-4 sentences (under 110 words), tell the wearer how to wear this stack for the occasion: which wrist, what to pair it with (neckline, fabric, watch or rings), and one finishing tip. Mention these bracelets by name, and no others.`;
 }
 
 const SEEDED: { match: RegExp; lead: (o: string) => string; close: string }[] = [
@@ -59,7 +58,7 @@ const SEEDED: { match: RegExp; lead: (o: string) => string; close: string }[] = 
 const DEFAULT_CLOSE =
   "Wear it on your less-busy wrist so the beads can move, let a fine chain or a simple watch sit beside it, and add or remove one piece to shift the stack from day to evening.";
 
-/** Seeded, read-only fallback copy. Always returns elegant non-empty text. */
+/** Seeded, read-only fallback copy. Always returns elegant non-empty text, and names only the pieces it is given. */
 export function seededNote(slugs: string[], occasionRaw: string): StylingNote {
   const occasion = cleanOccasion(occasionRaw);
   const names = slugs.map((s) => parseRef(s)?.product.name).filter(Boolean) as string[];
@@ -67,11 +66,8 @@ export function seededNote(slugs: string[], occasionRaw: string): StylingNote {
   const tpl = SEEDED.find((t) => t.match.test(occasion));
   const lead = tpl ? tpl.lead(occasion) : `For ${occasion}, this is a stack built to be lived in.`;
   let middle: string;
-  if (unique.length === 0) {
-    middle =
-      "Begin with Aurelia as your anchor, add Marisol for softness, and finish with one stone, Celeste Lapis for colour or Noir Onyx for edge, so the trio feels collected rather than matched.";
-  } else if (unique.length === 1) {
-    middle = `${unique[0]} is lovely on its own, but it truly comes alive with a second texture beside it. Try a strand of Aurelia gold to frame it.`;
+  if (unique.length < 2) {
+    middle = `${unique[0] ?? "A single strand"} is lovely on its own, so give it room and let it be the one thing on that wrist.`;
   } else {
     const last = unique[unique.length - 1];
     const rest = unique.slice(0, -1).join(", ");

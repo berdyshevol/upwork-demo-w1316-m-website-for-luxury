@@ -2,11 +2,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { generateStylingNote, loadByok, PROVIDERS, type Byok } from "@/lib/llm";
+import { itemsOf } from "@/lib/bundles";
+import { materialOf } from "@/lib/catalog";
 import { OCCASIONS, seededNote } from "@/lib/styling";
 import { Button } from "@/components/ui/button";
 
 type Source = "byok" | "shared" | "seeded";
 interface Result { text: string; source: Source; note?: string }
+/** What a note is about: the pieces, their materials and their order. A new size is still the same stack. */
+const about = (items: string[]) => itemsOf(items).map((i) => `${i.product.slug} ${materialOf(i.product, i.sel)}`).join();
 
 const POLL_MS = 2000;
 const MAX_WAIT_MS = 3 * 60 * 1000;
@@ -19,8 +23,9 @@ export function StylingPanel({ items }: { items: string[] }) {
   const [occasion, setOccasion] = useState("");
   const [busy, setBusy] = useState<null | "byok" | "shared">(null);
   const [elapsed, setElapsed] = useState(0);
-  const [result, setResult] = useState<Result | null>(null);
+  const [result, setResult] = useState<(Result & { about: string }) | null>(null);
   const cancelled = useRef(false);
+  const empty = !items.length, note = result?.about === about(items) ? result : null;
 
   useEffect(() => {
     setByok(loadByok());
@@ -74,6 +79,8 @@ export function StylingPanel({ items }: { items: string[] }) {
   }
 
   async function request() {
+    if (empty) return;
+    const show = (r: Result) => setResult({ ...r, about: about(items) });
     setResult(null);
     setElapsed(0);
     const cfg = loadByok();
@@ -82,16 +89,16 @@ export function StylingPanel({ items }: { items: string[] }) {
       if (cfg) {
         setBusy("byok");
         try {
-          setResult({ text: await generateStylingNote(cfg, items, occasion), source: "byok" });
+          show({ text: await generateStylingNote(cfg, items, occasion), source: "byok" });
         } catch {
-          setResult(seeded(`${PROVIDERS.find((p) => p.id === cfg.provider)?.label ?? "The provider"} could not be reached with the saved key, so here is a prepared note.`));
+          show(seeded(`${PROVIDERS.find((p) => p.id === cfg.provider)?.label ?? "The provider"} could not be reached with the saved key, so here is a prepared note.`));
         }
       } else {
         setBusy("shared");
-        setResult(await viaShared());
+        show(await viaShared());
       }
     } catch {
-      setResult(seeded());
+      show(seeded());
     } finally {
       setBusy(null);
     }
@@ -140,7 +147,7 @@ export function StylingPanel({ items }: { items: string[] }) {
               </button>
             ))}
           </div>
-          <Button type="submit" size="lg" className="mt-8 w-full sm:w-auto" disabled={!!busy}>
+          <Button type="submit" size="lg" className="mt-8 w-full sm:w-auto" disabled={!!busy || empty}>
             {busy ? "One moment…" : "Show my styling note"}
           </Button>
         </form>
@@ -164,17 +171,18 @@ export function StylingPanel({ items }: { items: string[] }) {
           </div>
         )}
         {busy === "byok" && <p role="status" className="text-soft">Your note is being written…</p>}
-        {!busy && result && (
+        {!busy && note && (
           <article>
-            <p className="text-sm text-soft" data-testid="styling-source">{sourceLabel[result.source]}</p>
+            <p className="text-sm text-soft" data-testid="styling-source">{sourceLabel[note.source]}</p>
             <p data-testid="styling-note" className="mt-5 whitespace-pre-line text-read">
-              {result.text}
+              {note.text}
             </p>
-            {result.note && <p className="mt-6 text-sm text-soft">{result.note}</p>}
+            {note.note && <p className="mt-6 text-sm text-soft">{note.note}</p>}
           </article>
         )}
-        {!busy && !result && (
-          <p className="text-soft">Your note will appear here, for your bracelets and your occasion.</p>
+        {!busy && !note && (empty
+          ? <p data-testid="note-empty" className="text-soft">Add a bracelet to your stack first. Your note will be about the pieces in it, and no others.</p>
+          : <p className="text-soft">Your note will appear here, for your bracelets and your occasion.</p>
         )}
       </div>
     </section>
