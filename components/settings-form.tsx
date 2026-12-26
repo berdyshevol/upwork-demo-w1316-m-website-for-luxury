@@ -20,7 +20,7 @@ export function SettingsForm() {
   }, []);
 
   const current = PROVIDERS.find((p) => p.id === provider)!;
-  const field = "mt-2 h-12 w-full border border-sand bg-white/60 px-3 text-sm outline-none focus:border-espresso";
+  const field = "mt-2 h-12 w-full rounded border border-edge bg-raised px-3";
 
   return (
     <form
@@ -36,7 +36,7 @@ export function SettingsForm() {
       }}
     >
       <div>
-        <label htmlFor="provider" className="eyebrow">Provider</label>
+        <label htmlFor="provider" className="block">Provider</label>
         <select
           id="provider"
           value={provider}
@@ -54,7 +54,7 @@ export function SettingsForm() {
         </select>
       </div>
       <div>
-        <label htmlFor="api-key" className="eyebrow">{current.label} API key</label>
+        <label htmlFor="api-key" className="block">{current.label} API key</label>
         <input
           id="api-key"
           type="password"
@@ -66,7 +66,7 @@ export function SettingsForm() {
         />
       </div>
       <div>
-        <label htmlFor="model" className="eyebrow">Model</label>
+        <label htmlFor="model" className="block">Model</label>
         <select id="model" value={model} onChange={(e) => setModel(e.target.value)} className={field}>
           {current.models.map((m, i) => (
             <option key={m} value={m}>{m}{i === 0 ? " (default)" : ""}</option>
@@ -88,7 +88,7 @@ export function SettingsForm() {
           Clear key
         </Button>
       </div>
-      <p className="min-h-6 text-sm text-taupe" aria-live="polite">{status}</p>
+      <p className="min-h-6 text-sm text-soft" aria-live="polite">{status}</p>
     </form>
   );
 }

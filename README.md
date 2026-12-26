@@ -4,13 +4,22 @@ Live demo: https://upwork-demo-w1316-m-website-for-lux.vercel.app
 
 A working preview of a shop for stackable bracelets that is ready to grow into necklaces, earrings and rings. It does not use a subscription shop platform: the site and its code belong to the owner. "Elevé" is a placeholder brand; products, prices and policies are samples.
 
+## The idea: strung to your wrist
+
+A jeweller sizes a bracelet on a tapered rod called a mandrel. The shop has one: green-black lacquer with an inlaid inch scale, and the real bracelet on it. Slide it to your wrist and beads run up the cord, while size, bead count and price follow. The site remembers the wrist, and from then on every bracelet, card and quick add is in that size.
+
+- The bracelets are drawn live by the site's own renderer (`components/mandrel/`, plain WebGL2, no 3D library, about 13 KB). Every bead is lit and reflects its real neighbours.
+- It is drawn to scale from the catalogue: bead size, pattern and count. A new bracelet in `data/products.json` appears on the mandrel by itself.
+- The page never depends on it. The server sends a finished picture; the live version loads when the browser is idle and takes over only if it runs smoothly. On a slow device, without WebGL or after a lost graphics context, the pictures stay and every control still works. Reduced motion gets no animation.
+
 ## What works
 
+- **Home, bracelet pages, `/stack`**: the mandrel. Drag the picture or use the slider, 5 to 7 in by eighths. Tap a strand to stretch it. "Wear it with" puts matching pieces beside the first and adds them all to the bag.
 - **Shop** (`/shop`, `/shop/bracelets`, `/shop/necklaces`, `/shop/earrings`, `/shop/rings`): filters by type, material, colour, wrist size, bead and price, with counts; five sort orders. The view is kept in the address, so it can be shared.
-- **Product pages** (`/product/<slug>`): metal, size, length or letter, with a live price per choice, sold-out choices, a size finder, and matching pieces. The chosen variant is in the address.
-- **Build your stack** (`/stack`): add, reorder, resize and change bracelets, see them on a wrist, share the stack by link, add all of it to the cart. An optional styling note can be written by AI (see below).
+- **Product pages** (`/product/<slug>`): metal, size, length or letter, with a live price per choice, sold-out choices and matching pieces. The chosen variant is in the address.
+- **Build your stack** (`/stack`): up to seven strands on the mandrel. Add, reorder, remove with undo, change metals, size all of them with one slider, share by link, add everything to the bag. An optional styling note can be written by AI (see below).
 - **Ready-made stacks and gift sets** (`/stacks`, `/gifts`): every piece is shown, priced, linked and can be swapped.
-- **Cart** (drawer and `/cart`): quantities, free-shipping progress, gift wrap and message, matching suggestions.
+- **Bag** (drawer and `/cart`): quantities, free-shipping progress, gift wrap and message, matching suggestions.
 - **Demo checkout** (`/checkout`): clearly marked. It asks for no address and no card; nothing is charged or sent.
 - **Search, wishlist, size guide, care, shipping, questions, contact.** The contact form sends nothing in this demo.
 
@@ -23,14 +32,27 @@ No login and no keys are needed.
 | Products, prices, stock | `data/products.json` |
 | Ready-made stacks and gift sets | `data/bundles.json` |
 | Kinds of options (metal, size, length, letter, ring size) | `lib/options.ts` |
-| Bead materials and their colours | `lib/beads.ts` |
+| Bead materials: names and filter colours | `lib/beads.ts` |
+| How a material looks in the pictures | `components/mandrel/looks.ts` |
+| Colours, type and spacing of the site | `tailwind.config.ts`, `app/globals.css` |
 | Brand name, shipping and return terms | `lib/site.ts` |
 
-A new jewelry type is one entry in `CATEGORIES` (`lib/catalog.ts`) plus its products. Pages, filters, search and cart follow from the data. Each strand is described as a repeating bead pattern, and the site draws its own pictures from it.
+A new jewelry type is one entry in `CATEGORIES` (`lib/catalog.ts`) plus its products. Pages, filters, search and bag follow from the data.
+
+## The pictures
+
+No picture is a photograph. All of them, in `public/renders/`, are our own renderings, made by the same renderer, camera and light as the live mandrel. After changing products, sets or materials, draw them again on a computer with a graphics chip and commit the result:
+
+```bash
+node scripts/render-stills.mjs            # everything, a few minutes
+node scripts/render-stills.mjs marisol    # only what has "marisol" in its name
+```
+
+The deployment does not run this. A test fails if a picture is missing. The owner's own photographs can replace the cards at any time.
 
 ## Where the visitor's data lives
 
-Cart, stack, wishlist and gift note are kept in cookies in the visitor's own browser, as short references such as `aurelia~silver~petite`. Names and prices always come from the catalogue. Nothing is held in server memory, so the demo behaves the same on any server instance. A stack link (`/stack?items=aurelia,marisol~silver`) carries the whole stack.
+Bag, stack, wishlist, gift note and wrist size are kept in cookies in the visitor's own browser, as short references such as `aurelia~silver~petite`. Names and prices always come from the catalogue. Nothing is held in server memory, so the demo behaves the same on any server instance. A stack link (`/stack?items=aurelia,marisol~silver`) carries the whole stack.
 
 ## AI styling note (optional)
 
@@ -46,4 +68,4 @@ pnpm exec playwright install chromium
 pnpm test                                  # desktop and phone width; DEMO_TEST_PORT changes the port
 ```
 
-The tests never call a real AI model.
+The tests never call a real AI model. To test a production build that is already running, set `DEMO_BASE_URL`; this also measures the frame rate and the size of the live stage. Tests of the live picture skip themselves where there is no graphics chip.

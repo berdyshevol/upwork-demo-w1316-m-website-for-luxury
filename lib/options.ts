@@ -63,9 +63,8 @@ export const SIZE_CHART = [
   { id: "extended", label: "Extended", inside: 7.5, wristFrom: 6.5, wristTo: 7 },
 ] as const;
 
-/** A stretch bracelet should be about half an inch longer than the wrist. "Close" uses
- *  a quarter inch, "easy" three quarters. Null when the wrist is outside the size run. */
-export function sizeForWrist(wrist: number, fit: "close" | "regular" | "easy" = "regular"): (typeof SIZE_CHART)[number] | null {
-  const need = wrist + { close: 0.25, regular: 0.5, easy: 0.75 }[fit];
-  return SIZE_CHART.find((s) => s.inside >= need - 0.001) ?? null;
+/** A stretch bracelet should be about half an inch longer than the wrist.
+ *  Null when the wrist is outside the size run. */
+export function sizeForWrist(wrist: number): (typeof SIZE_CHART)[number] | null {
+  return SIZE_CHART.find((s) => s.inside >= wrist + 0.5 - 0.001) ?? null;
 }

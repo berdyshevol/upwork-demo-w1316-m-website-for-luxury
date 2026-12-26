@@ -13,5 +13,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BundlePage({ params }: Props) {
   const b = getBundle("stack", (await params).slug);
   if (!b) notFound();
-  return <section className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12"><BundleView key={b.slug} bundle={b} /></section>;
+  return <section className="mx-auto max-w-shop px-gutter py-6 lg:py-12"><BundleView key={b.slug} bundle={b} /></section>;
 }

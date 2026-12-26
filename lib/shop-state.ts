@@ -10,6 +10,8 @@ export const COOKIES = {
   wishlist: "eleve-wishlist",
   gift: "eleve-gift",
   order: "eleve-order",
+  wrist: "eleve-wrist",
+  opened: "eleve-opened",
 } as const;
 export const MAX_AGE = 60 * 60 * 24 * 30;
 
@@ -25,6 +27,8 @@ export interface ShopState {
   stack: string[];
   wishlist: string[];
   gift: Gift;
+  /** The visitor's wrist in eighths of an inch; null until they have set it. */
+  wrist: number | null;
 }
 
 const json = (raw: string | undefined): unknown => {

@@ -1,0 +1,34 @@
+import type { BeadId } from "./beads";
+import { completeSelection, metalOf, parseRef, type Product, type Selection } from "./catalog";
+import { strandOf, type StrandSpec } from "./strand";
+import { beadCount } from "./wrist";
+
+// Our own pictures, drawn by scripts/render-stills.mjs and kept in public/renders.
+
+/** File name of a variant: the design, its metal and its letter. Size does not change the picture. */
+export function pictureId(p: Product, sel: Selection = {}): string {
+  const s = completeSelection(p, sel);
+  return [p.slug, s.finish, s.initial?.toLowerCase()].filter(Boolean).join("-");
+}
+export const CARD_WIDTHS = [360, 480, 960] as const;
+const widths = (path: string) => CARD_WIDTHS.map((w) => `${path}-${w}.webp ${w}w`).join(", ");
+export const cardSrcSet = (p: Product, sel: Selection) => widths(`/renders/card/${pictureId(p, sel)}`);
+export const detailSrc = (p: Product, sel: Selection) => `/renders/detail/${pictureId(p, sel)}.webp`;
+export const setSrcSet = (slug: string) => widths(`/renders/set/${slug}`);
+
+/** What the still renderer needs to lay a piece, or a pile of them, on the table. */
+export function pieceOf(refs: string[]): { kind: "bracelets" | "necklaces" | "rings" | "hoops" | "drops"; strands: (StrandSpec & { n: number })[]; metal: BeadId } {
+  const items = refs.map((r) => parseRef(r)!), { product: p, sel } = items[0];
+  const kind = p.category !== "earrings" ? p.category : p.strand.drop ? "drops" : "hoops";
+  // Inside lengths in inches: a Classic bracelet, the chosen necklace, a US 7 ring, a 1 in hoop.
+  const inside = { bracelets: 6.5, necklaces: 17, rings: 2.14, hoops: 3.1, drops: 1 }[kind];
+  return { kind, metal: metalOf(sel), strands: items.map((i) => ({ ...strandOf(i.product, i.sel), n: beadCount(i.product, inside) })) };
+}
+
+/** The live stage's still versions. The home page also has one at 5 in, where its opening move begins. */
+export type StagePicture = { id: string; /** Only the smaller width exists: one picture per letter adds up. */ small?: boolean };
+export const stagePicture = (p: Product, sel: Selection): StagePicture => ({ id: pictureId(p, sel), small: !!p.options.initial });
+const STAGE_WIDTHS = { phone: [780, 1170], desk: [1440, 2400] } as const;
+export const stageSrcSet = ({ id, small }: StagePicture, view: "phone" | "desk") =>
+  STAGE_WIDTHS[view].slice(0, small ? 1 : 2).map((w) => `/renders/stage/${id}-${view}-${w}.webp ${w}w`).join(", ");
+export const HOME_STRANDS = ["aurelia", "marisol", "solenne"];

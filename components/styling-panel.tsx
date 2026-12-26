@@ -99,17 +99,16 @@ export function StylingPanel({ items }: { items: string[] }) {
 
   const providerLabel = byok ? PROVIDERS.find((p) => p.id === byok.provider)?.label ?? "mock" : "";
   const sourceLabel: Record<Source, string> = {
-    byok: `Your key · ${providerLabel} ${byok?.model ?? ""}`.trim(),
+    byok: `Your key, ${providerLabel} ${byok?.model ?? ""}`.trim(),
     shared: "Author's shared key",
-    seeded: "Atelier notes · seeded copy",
+    seeded: "Atelier notes, prepared copy",
   };
 
   return (
-    <section className="mt-20 grid gap-10 border-t border-sand pt-14 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
-      <div className="min-w-0">
-        <p className="eyebrow">AI styling note</p>
-        <h2 className="mt-3 text-4xl">How should you wear it?</h2>
-        <p className="mt-4 text-sm leading-relaxed text-taupe">
+    <section className="mt-14 grid gap-x-12 gap-y-8 border-t border-line pt-10 lg:grid-cols-12">
+      <div className="min-w-0 lg:col-span-5">
+        <h2>How should you wear it?</h2>
+        <p className="mt-4 text-sm leading-relaxed text-soft">
           Name the occasion or the mood, and our stylist writes a note for exactly the bracelets in your stack.
         </p>
         <form
@@ -119,14 +118,14 @@ export function StylingPanel({ items }: { items: string[] }) {
             if (!busy) void request();
           }}
         >
-          <label htmlFor="occasion" className="eyebrow">Occasion or vibe</label>
+          <label htmlFor="occasion" className="block">Occasion or vibe</label>
           <input
             id="occasion"
             value={occasion}
             maxLength={80}
             onChange={(e) => setOccasion(e.target.value)}
             placeholder="e.g. a summer wedding"
-            className="mt-3 h-12 w-full border-b border-espresso/40 bg-transparent font-serif text-2xl outline-none placeholder:text-sand focus:border-espresso"
+            className="mt-3 h-12 w-full border-b border-edge bg-transparent text-lg placeholder:text-soft focus:border-ink"
           />
           <div className="mt-4 flex flex-wrap gap-2">
             {OCCASIONS.map((o) => (
@@ -135,7 +134,7 @@ export function StylingPanel({ items }: { items: string[] }) {
                 key={o.value}
                 aria-label={`Use: ${o.label}`}
                 onClick={() => setOccasion(o.value)}
-                className="border border-sand px-3 py-1.5 text-[11px] uppercase tracking-[0.15em] text-taupe transition hover:border-espresso hover:text-espresso"
+                className="min-h-11 rounded border border-edge px-4 transition-colors duration-150 hover:border-ink"
               >
                 {o.label}
               </button>
@@ -145,39 +144,37 @@ export function StylingPanel({ items }: { items: string[] }) {
             {busy ? "Writing…" : "Write my styling note"}
           </Button>
         </form>
-        <div className="mt-6 text-xs leading-relaxed text-taupe">
+        <div className="mt-6 text-sm leading-relaxed text-soft">
           {byok ? (
-            <p>Using your own {providerLabel} key. It stays in this browser and calls the provider directly. <Link href="/settings" className="underline underline-offset-4">Change</Link></p>
+            <p>Using your own {providerLabel} key. It stays in this browser and calls the provider directly. <Link href="/settings" className="link">Change</Link></p>
           ) : shared === false ? (
-            <p data-testid="byok-hint">{BYOK_HINT} <Link href="/settings" className="text-espresso underline underline-offset-4">Open Settings</Link></p>
+            <p data-testid="byok-hint">{BYOK_HINT} <Link href="/settings" className="text-ink link">Open Settings</Link></p>
           ) : shared ? (
-            <p>No key needed: notes are written on the author&apos;s shared key, which queues and can take a minute or more. <Link href="/settings" className="text-espresso underline underline-offset-4">Add your own key</Link> for instant replies.</p>
+            <p>No key needed: notes are written on the author&apos;s shared key, which queues and can take a minute or more. <Link href="/settings" className="text-ink link">Add your own key</Link> for instant replies.</p>
           ) : null}
         </div>
       </div>
 
-      <div className="relative min-h-64 min-w-0 bg-linen p-8 sm:p-12">
+      <div className="relative min-h-48 min-w-0 bg-raised p-6 sm:p-10 lg:col-span-7">
         {busy === "shared" && (
-          <div role="status" className="text-sm leading-relaxed text-taupe">
-            <div className="mb-4 h-px w-full overflow-hidden bg-sand"><div className="h-px w-1/3 animate-pulse bg-gold" /></div>
+          <div role="status" className="text-sm leading-relaxed text-soft">
+            <div className="mb-4 h-px w-full overflow-hidden bg-line"><div className="h-px w-1/3 animate-pulse bg-lacquer" /></div>
             <p>{SHARED_PROGRESS}</p>
-            <p className="mt-2 text-xs">Waiting {elapsed}s…</p>
+            <p className="mt-2 text-sm">Waiting {elapsed}s…</p>
           </div>
         )}
-        {busy === "byok" && <p role="status" className="font-serif text-xl italic text-taupe">Our stylist is writing…</p>}
+        {busy === "byok" && <p role="status" className="text-soft">Our stylist is writing…</p>}
         {!busy && result && (
           <article>
-            <p className="eyebrow" data-testid="styling-source">{sourceLabel[result.source]}</p>
-            <p data-testid="styling-note" className="mt-5 whitespace-pre-line font-serif text-2xl leading-snug">
+            <p className="text-sm text-soft" data-testid="styling-source">{sourceLabel[result.source]}</p>
+            <p data-testid="styling-note" className="mt-5 whitespace-pre-line text-read">
               {result.text}
             </p>
-            {result.note && <p className="mt-6 text-xs text-taupe">{result.note}</p>}
+            {result.note && <p className="mt-6 text-sm text-soft">{result.note}</p>}
           </article>
         )}
         {!busy && !result && (
-          <div className="flex h-full flex-col justify-center">
-            <p className="font-serif text-2xl italic text-taupe">&ldquo;Your note will appear here, written for your bracelets, your occasion.&rdquo;</p>
-          </div>
+          <p className="text-soft">Your note will appear here, written for your bracelets and your occasion.</p>
         )}
       </div>
     </section>

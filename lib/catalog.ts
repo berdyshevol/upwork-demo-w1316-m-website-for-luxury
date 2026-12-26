@@ -108,7 +108,7 @@ export function describeSelection(p: Product, sel: Selection): string {
       const label = o.values.find((v) => v.id === full[o.id])!.label;
       return o.id === "initial" ? `Letter ${label}` : label;
     })
-    .join(" · ");
+    .join(", ");
 }
 
 // --- Refs: one short string per variant, used in cookies and share links -----
@@ -207,7 +207,8 @@ export function lookOf(p: Product, sel: Selection = {}): Look {
 
 // --- Stacks -------------------------------------------------------------------
 
-export const MAX_STACK = 12;
+/** As many strands as the stage can hold (ROWS in components/mandrel/engine.ts). */
+export const MAX_STACK = 7;
 export const STACKABLE = PRODUCTS.filter((p) => p.category === "bracelets");
 
 /** Keep only known bracelets, cap length. Order (and repeats) are the visitor's. */

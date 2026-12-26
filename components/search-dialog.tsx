@@ -5,7 +5,7 @@ import { useState } from "react";
 import { formatPrice, materialOf, priceRange, PRODUCTS, productHref } from "@/lib/catalog";
 import { searchProducts } from "@/lib/filters";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { ProductArt } from "./bead-art";
+import { ProductPicture } from "./picture";
 
 const IDEAS = ["Pearl", "Lapis", "Silver", "Initial", "Necklace"];
 
@@ -25,33 +25,33 @@ export function SearchDialog({ className }: { className?: string }) {
         <form role="search" className="mt-4" onSubmit={(e) => { e.preventDefault(); if (q.trim()) { setOpen(false); router.push(all); } }}>
           <input
             autoFocus type="search" enterKeyHint="search" aria-label="Search jewelry" maxLength={60} value={q} onChange={(e) => setQ(e.target.value)}
-            placeholder="Pearl, lapis, a letter…" className="h-12 w-full border-b border-espresso/50 bg-transparent text-lg placeholder:text-taupe"
+            placeholder="Pearl, lapis, a letter…" className="h-12 w-full border-b border-edge bg-transparent text-lg placeholder:text-soft"
           />
         </form>
         <div className="mt-4" aria-live="polite">
           {!q.trim() ? (
             <div className="flex flex-wrap gap-2">
-              {IDEAS.map((i) => <button key={i} onClick={() => setQ(i)} className="min-h-11 border border-sand px-4 text-sm hover:border-espresso">{i}</button>)}
+              {IDEAS.map((i) => <button key={i} onClick={() => setQ(i)} className="min-h-11 border border-line px-4 text-sm hover:border-ink">{i}</button>)}
             </div>
           ) : hits.length ? (
             <>
-              <ul className="divide-y divide-sand/70">
+              <ul className="divide-y divide-line">
                 {hits.slice(0, 5).map((p) => (
                   <li key={p.slug}>
-                    <Link data-testid="search-hit" href={productHref(p)} onClick={() => setOpen(false)} className="flex items-center gap-4 py-3 hover:bg-linen/60">
-                      <ProductArt product={p} decorative className="h-16 w-16 shrink-0 bg-linen p-1" />
-                      <span className="min-w-0 flex-1"><span className="block font-serif text-xl">{p.name}</span><span className="block text-sm text-taupe">{materialOf(p)}</span></span>
+                    <Link data-testid="search-hit" href={productHref(p)} onClick={() => setOpen(false)} className="flex items-center gap-4 py-3 hover:bg-page">
+                      <ProductPicture product={p} decorative sizes="72px" className="w-[4.5rem] shrink-0" />
+                      <span className="min-w-0 flex-1"><span className="block font-serif text-name">{p.name}</span><span className="block text-sm text-soft">{materialOf(p)}</span></span>
                       <span className="text-sm">{p.soldOut === true ? "Sold out" : `from ${formatPrice(priceRange(p).min)}`}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-              <Link href={all} onClick={() => setOpen(false)} className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">
+              <Link href={all} onClick={() => setOpen(false)} className="mt-3 inline-flex min-h-11 items-center text-sm link">
                 {hits.length === 1 ? "See 1 result" : `See all ${hits.length} results`}
               </Link>
             </>
           ) : (
-            <p className="py-6 text-taupe">Nothing matches “{q.trim()}”. Try a material or a colour.</p>
+            <p className="py-6 text-soft">Nothing matches “{q.trim()}”. Try a material or a colour.</p>
           )}
         </div>
       </DialogContent>

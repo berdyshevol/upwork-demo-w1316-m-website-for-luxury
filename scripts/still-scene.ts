@@ -1,0 +1,192 @@
+import { beadBatch, beadList, camera, createStage, kit, letterTexture, newOn, wristX, type Shot, type Strand } from "../components/mandrel/engine";
+import { BALL_VS, beadFS, discVS } from "../components/mandrel/shaders";
+import { SHOTS } from "../components/mandrel/shots";
+import type { BeadId } from "../lib/beads";
+import type { StrandSpec } from "../lib/strand";
+
+// The product pictures: the live stage's beads and its light, laid on a pale surface. This runs only
+// inside scripts/render-stills.mjs, never in the shop.
+const PAGE = [0.79, 0.805, 0.79], MAX = 3000, LIGHT = -0.55;
+type V3 = [number, number, number];
+
+export interface Piece { kind: "bracelets" | "necklaces" | "rings" | "hoops" | "drops"; strands: (StrandSpec & { n: number })[]; metal: BeadId }
+
+const SHADOW_VS = `#version 300 es
+precision highp float;layout(location=0) in vec2 aP;uniform mat4 uVP;out vec3 vP;void main(){vP=vec3(aP.x,0.,aP.y);gl_Position=uVP*vec4(vP,1.);}`;
+// Contact shadow: every bead blocks part of the sky and part of the lamp.
+const SHADOW_FS = `#version 300 es
+precision highp float;precision highp sampler2D;in vec3 vP;uniform sampler2D uAll;uniform int uN;uniform float uR,uLight;out vec4 o;
+void main(){vec3 K=normalize(vec3(sin(uLight)*.85,.95,cos(uLight)*.85));float sky=1.,lamp=1.,d0=1e9;
+for(int i=0;i<uN;i++){vec4 s=texelFetch(uAll,ivec2(i,0),0);vec3 q=s.xyz-vP;float l2=dot(q,q),l=sqrt(l2);d0=min(d0,l);sky*=1.-.46*clamp(q.y/l,0.,1.)*min(1.,s.w*s.w/l2);
+float b=dot(q,K);if(b>0.){float m=sqrt(max(l2-b*b,0.))/s.w,soft=b/s.w*.32;lamp=min(lamp,mix(.30,1.,smoothstep(.75-soft,1.15+soft,m))+min(.7,soft*.16));}}
+float a=1.-mix(1.,sky,.72)*mix(1.,min(1.,lamp),.34);a*=smoothstep(uR,uR*.55,length(vP.xz));o=vec4(vec3(.012,.030,.026)*a,a);}`;
+
+/** Places a piece on the table and says where its middle is. */
+function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<typeof beadList>) {
+  const link = (first: number, closed: boolean) => {
+    for (let k = first; k < list.n; k++) {
+      list.link[k * 4] = k > first ? k - 1 : closed ? list.n - 1 : -1;
+      list.link[k * 4 + 1] = k < list.n - 1 ? k + 1 : closed ? first : -1;
+    }
+  };
+  // A cord along any closed path given as points; beads sit at equal steps.
+  const along = (path: (t: number) => V3, n: number, s: StrandSpec, from = 0, share = 1) => {
+    const N = 2400, pts = Array.from({ length: N + 1 }, (_, i) => path((i / N) * share + from)), len = [0];
+    for (let i = 1; i <= N; i++) len.push(len[i - 1] + Math.hypot(...pts[i].map((v, c) => v - pts[i - 1][c])));
+    const first = list.n;
+    let j = 0;
+    for (let i = 0; i < n; i++) {
+      const at = ((i + 0.5) / n) * len[N];
+      while (len[j + 1] < at) j++;
+      const p = pts[j], q = pts[j + 1], t = q.map((v, c) => v - p[c]) as V3, l = Math.hypot(...t);
+      const mid = Math.floor(n * 0.5), coin = s.letter !== undefined && i === mid;
+      if (s.letter !== undefined && Math.abs(i - mid) === 1) continue;
+      const b = list.add(p[0], p[1], p[2], coin ? 4 : s.r, s.beads[i % s.beads.length], i);
+      if (coin) { list.pos[b * 4 + 1] = 4.02; list.pos[b * 4 + 2] += 0.4; const e = 0.22; list.axis.set([0, Math.sin(e), Math.cos(e), 0.55], b * 4); }
+      else list.axis.set([t[0] / l, t[1] / l, t[2] / l, s.disc ? s.pitch * 0.47 : 0], b * 4);
+    }
+    link(first, share === 1);
+    return len[N];
+  };
+  const wire = (path: (t: number) => V3, r: number, id: BeadId) => {
+    for (let i = 0; i <= 260; i++) {
+      const p = path(i / 260), q = path(i / 260 + 0.001), t = q.map((v, c) => v - p[c]) as V3, l = Math.hypot(...t) || 1;
+      const b = small.add(p[0], p[1], p[2], r, id, 0);
+      small.axis.set([t[0] / l, t[1] / l, t[2] / l, 0], b * 4);
+    }
+  };
+  const TAU = Math.PI * 2;
+  if (piece.kind === "bracelets" || piece.kind === "rings") {
+    let y = 0, before = 0;
+    const starts: number[] = [];
+    piece.strands.forEach((s, k) => {
+      const R = (s.n * s.pitch) / TAU, r = s.letter ? Math.max(s.r, 1.5) : s.r;
+      y += k ? (before + r) * 0.965 : r;
+      before = r;
+      const ox = k ? Math.sin(k * 2.4 + 0.6) * 0.9 : 0, oz = k ? Math.cos(k * 3.1) * 0.7 : 0, tx = k ? Math.sin(k * 5.1) * 0.006 : 0;
+      const wob = piece.kind === "rings" ? 0 : 0.008;
+      starts.push(list.n);
+      along((t) => { const a = (t + 0.25) * TAU, q = R * (1 + wob * Math.sin(2 * a + 0.8 + k)); return [ox + q * Math.cos(a), y + tx * q * Math.cos(a), oz + -q * Math.sin(a)]; }, s.n, s);
+    });
+    // Touching strands reflect one another.
+    starts.forEach((from, k) => {
+      const to = starts[k + 1] ?? list.n;
+      for (const [slot, a, b] of [[2, starts[k - 1], from], [3, starts[k + 1], starts[k + 2] ?? list.n]] as const) {
+        if (a === undefined || (slot === 3 && k === starts.length - 1)) continue;
+        for (let i = from; i < to; i++) {
+          let best = -1, bd = 1e9;
+          for (let j = a; j < b; j++) { const d = Math.hypot(...[0, 1, 2].map((c) => list.pos[i * 4 + c] - list.pos[j * 4 + c])); if (d < bd) { bd = d; best = j; } }
+          list.link[i * 4 + slot] = best;
+        }
+      }
+    });
+    return;
+  }
+  const s = piece.strands[0];
+  if (piece.kind === "necklaces") {
+    const size = (s.n * s.pitch) / 6.62;
+    along((t) => { const a = (t + 0.25) * TAU, x = Math.cos(a), z = Math.sin(a); return [size * x * (1.02 - 0.16 * z) + size * 0.012 * Math.sin(3 * a), s.r, size * 1.12 * z]; }, s.n, s);
+  } else if (piece.kind === "hoops") {
+    for (const [cx, cz, turn] of [[-17, 3, 0.42], [17, -3, 0.62]] as const) {
+      const R = (s.n * s.pitch) / TAU, c = Math.cos(turn), z = Math.sin(turn), at = (x: number, y: number): V3 => [cx + x * c, y, cz + x * z];
+      along((t) => at(R * Math.sin(t * TAU), R + s.r - R * Math.cos(t * TAU)), s.n, s);
+      const top = 2 * R + s.r * 2;
+      wire((t) => at(-5.4 + 5.4 * Math.cos(t * 3.5), top - 0.6 + (t < 0.5 ? 1 : 1.5) * 7.4 * Math.sin(t * 3.5) * (t < 0.5 ? 1 : 0.667)), 0.4, piece.metal);
+    }
+  } else {
+    for (const [cx, cz, turn] of [[-10, 2, 0.35], [10, -2, 0.55]] as const) {
+      const c = Math.cos(turn), z = Math.sin(turn), at = (x: number, y: number): V3 => [cx + x * c, y, cz + x * z], first = list.n;
+      const drop = list.add(...at(0, 3.02), 3, s.beads[0], cx > 0 ? 4 : 2);
+      list.axis.set([0, 1, 0, 0], drop * 4);
+      for (let i = 0; i < 4; i++) { const b = list.add(...at(0, 7 + i * 2), 1, piece.metal, i); list.axis.set([0, 1, 0, 0], b * 4); }
+      link(first, false);
+      wire((t) => at(-4.2 + 4.2 * Math.cos(t * 3.7), 14 + 7.6 * Math.sin(Math.min(t * 3.7, 3.7))), 0.32, piece.metal);
+    }
+  }
+}
+
+const table = (mm: number, y: number, near = false): Shot => ({ w: 1, h: 1, mm, target: [0, y, near ? 0 : 0], yaw: 0.16, pitch: near ? 0.5 : 0.62, sx: 0, sy: 0, px: 0.5, py: 0.5 });
+const CARD: Record<Piece["kind"], Shot> = { bracelets: table(76, 1.5), necklaces: table(178, 0), rings: table(38, 1), hoops: { ...table(82, 16), pitch: 0.28 }, drops: { ...table(46, 11.5), pitch: 0.28 } };
+
+let shared: Awaited<ReturnType<typeof tableScene>> | null = null;
+async function tableScene(canvas: HTMLCanvasElement, font: string) {
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, preserveDrawingBuffer: true })!;
+  const k = kit(gl), ball = k.program(BALL_VS, beadFS({ table: true })), disc = k.program(discVS(true), beadFS({ table: true, disc: true })), shade = k.program(SHADOW_VS, SHADOW_FS);
+  while (!k.ready()) await new Promise((r) => setTimeout(r, 5));
+  const list = beadList(MAX), small = beadList(MAX), balls = beadBatch(gl, k, MAX, false), discs = beadBatch(gl, k, MAX, true), engrave = letterTexture(gl, k, 2, font);
+  const all = k.texture(0, gl.NEAREST), quad = gl.createVertexArray();
+  gl.bindVertexArray(quad);
+  k.buffer(new Float32Array([-400, -400, 400, -400, -400, 400, 400, 400]));
+  k.attr(0, 2, 0, 0);
+  gl.bindVertexArray(null);
+  return (piece: Piece, px: number, detail: boolean) => {
+    canvas.width = canvas.height = px;
+    list.n = small.n = 0;
+    lay(piece, list, small);
+    engrave(piece.strands.find((s) => s.letter !== undefined)?.letter);
+    let shot = CARD[piece.kind];
+    const pile = piece.strands.reduce((h, s) => h + s.r * 2, 0);
+    if (piece.kind === "bracelets") shot = { ...shot, target: [0, pile * 0.42, 0], mm: shot.mm + Math.max(0, pile - 12) * 0.55 };
+    if (detail) { const s = piece.strands[0], R = (s.n * s.pitch) / (Math.PI * 2);
+      shot = { ...table(piece.kind === "bracelets" ? 27 : piece.kind === "rings" ? 15 : piece.kind === "drops" ? 21 : 30, 0, true), target: piece.kind === "necklaces" ? [0, 1.5, R * 1.17] : piece.kind === "hoops" ? [-17, 9, 3] : piece.kind === "drops" ? [-10, 6, 2] : [0, s.letter ? 3 : s.r, R] }; }
+    const { vp, cam } = camera(shot, 1);
+    gl.viewport(0, 0, px, px);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, all);
+    const n = list.n + small.n, everything = new Float32Array(n * 4);
+    everything.set(list.pos.subarray(0, list.n * 4));
+    everything.set(small.pos.subarray(0, small.n * 4), list.n * 4);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, n, 1, 0, gl.RGBA, gl.FLOAT, everything);
+    gl.useProgram(shade.p);
+    gl.uniformMatrix4fv(shade.u.uVP, false, vp);
+    gl.uniform1i(shade.u.uAll, 0);
+    gl.uniform1i(shade.u.uN, n);
+    gl.uniform1f(shade.u.uLight, LIGHT);
+    gl.uniform1f(shade.u.uR, shot.mm * (detail ? 9 : 0.52));
+    gl.depthMask(false);
+    gl.bindVertexArray(quad);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.depthMask(true);
+    for (const [prog, batch, l, flat] of [[ball, balls, list, false], [ball, balls, small, false], [disc, discs, list, true]] as const) {
+      const m = l.write(batch.data, flat);
+      gl.useProgram(prog.p);
+      gl.uniformMatrix4fv(prog.u.uVP, false, vp);
+      gl.uniform3fv(prog.u.uCam, cam);
+      gl.uniform1f(prog.u.uLight, LIGHT);
+      gl.uniform3fv(prog.u.uLac, PAGE);
+      if (prog.u.uInk) gl.uniform1i(prog.u.uInk, 2);
+      batch.draw(m);
+    }
+    const err = gl.getError();
+    if (err) throw new Error(`WebGL error ${err}`);
+  };
+}
+
+const canvas = () => document.body.appendChild(document.createElement("canvas"));
+const png = (c: HTMLCanvasElement) => c.toDataURL("image/png");
+
+/** A product on the pale surface. */
+export async function card(piece: Piece, px: number, font: string, detail = false) {
+  const c = document.querySelector<HTMLCanvasElement>("canvas.table") ?? canvas();
+  c.className = "table";
+  shared ??= await tableScene(c, font);
+  shared(piece, px, detail);
+  return png(c);
+}
+
+/** The live stage, held still. */
+let stage: { c: HTMLCanvasElement; s: NonNullable<ReturnType<typeof createStage>> } | null = null;
+export async function poster(strands: StrandSpec[], view: "phone" | "desk", width: number, eighths: number, font: string) {
+  if (!stage) { const c = canvas(); stage = { c, s: createStage(c, font)! }; while (!stage.s.ready()) await new Promise((r) => setTimeout(r, 5)); }
+  const shot = SHOTS[view].rest;
+  stage.c.width = width;
+  stage.c.height = Math.round((width * shot.h) / shot.w);
+  const live: Strand[] = strands.map((s) => { const n = s.counts[eighths - 40], on = newOn(); on.fill(1, 0, n); return { ...s, n, on, mix: 1, w: 1, dx: 0, stretch: 0 }; });
+  stage.s.draw(live, { slide: wristX(eighths / 8), tilt: 0, light: LIGHT, shot });
+  return png(stage.c);
+}

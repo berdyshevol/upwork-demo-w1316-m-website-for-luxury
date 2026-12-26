@@ -1,5 +1,5 @@
 /** What each bead is made of and how it looks. Products describe a strand as a
- *  repeating pattern of these ids; any renderer (SVG today) draws from the same data. */
+ *  repeating pattern of these ids; the renderer in components/mandrel draws from the same data. */
 export type Family = "gold" | "silver" | "pearl" | "stone" | "clay";
 export type ColourId = "gold" | "rose" | "silver" | "cream" | "pink" | "blue" | "green" | "black" | "brown" | "red" | "grey";
 

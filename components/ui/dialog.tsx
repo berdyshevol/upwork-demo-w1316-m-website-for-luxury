@@ -12,16 +12,16 @@ export const DialogDescription = DialogPrimitive.Description;
 export function DialogContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-espresso/60 backdrop-blur-sm data-[state=open]:animate-fade" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink/40 appear" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 max-h-[92dvh] w-[92vw] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain bg-ivory p-6 shadow-2xl sm:p-10",
+          "appear fixed left-1/2 top-1/2 z-50 max-h-[92dvh] w-[92vw] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain bg-raised p-6 sm:p-10",
           className,
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-2 top-2 min-h-11 px-3 text-sm text-taupe hover:text-espresso">
+        <DialogPrimitive.Close className="absolute right-2 top-2 min-h-11 px-3 text-sm text-soft hover:text-ink">
           Close
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Inter } from "next/font/google";
+import { Baskervville, Hanken_Grotesk } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
 import { readShop } from "@/lib/store";
@@ -9,16 +9,16 @@ import { ShopProvider } from "@/components/shop-provider";
 import { Header } from "@/components/header";
 import { CartDrawer } from "@/components/cart";
 
-const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["300", "400", "500"], style: ["normal", "italic"], variable: "--font-serif" });
-const sans = Inter({ subsets: ["latin"], variable: "--font-sans" });
+const serif = Baskervville({ subsets: ["latin"], weight: "400", variable: "--font-serif" });
+const sans = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: { default: `${BRAND}, beaded bracelets made to stack`, template: `%s | ${BRAND}` },
-  description: "Gold-filled, silver, pearl and natural stone bracelets designed to be worn together. Build your own stack and see it on the wrist.",
+  title: { default: `${BRAND}, beaded bracelets strung to your wrist`, template: `%s | ${BRAND}` },
+  description: "Gold-filled, silver, pearl and natural stone bracelets in four sizes. Set your wrist once and see every strand in the size that fits.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#F7F3EC", viewportFit: "cover" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#E3E5E3", viewportFit: "cover" };
 
-// Every page starts from the visitor's own cookies, so nothing may be prerendered with an empty cart.
+// Every page starts from the visitor's own cookies, so nothing may be prerendered with an empty bag.
 export const dynamic = "force-dynamic";
 
 const FOOTER = [
@@ -31,28 +31,28 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable}`}>
       <body className="min-h-screen">
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-ivory focus:px-4 focus:py-3">Skip to content</a>
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-raised focus:px-4 focus:py-3">Skip to content</a>
         <ShopProvider initial={await readShop()}>
-          <p className="bg-espresso px-4 py-2 text-center text-xs text-ivory">
+          <p className="bg-lacquer px-4 py-1.5 text-center text-sm text-raised">
             Free standard shipping from {formatPrice(POLICY.freeShippingFrom)}<span className="hidden sm:inline">, returns within {POLICY.returnDays} days</span>
           </p>
           <Header />
           <main id="main">{children}</main>
           <CartDrawer />
         </ShopProvider>
-        <footer className="mt-20 border-t border-sand/60 bg-linen">
-          <div className="mx-auto grid max-w-7xl grid-cols-2 gap-10 px-5 py-14 sm:px-8 md:grid-cols-4">
+        <footer className="on-lacquer mt-24 bg-lacquer text-raised">
+          <div className="mx-auto grid max-w-shop grid-cols-2 gap-x-6 gap-y-10 px-gutter py-14 lg:grid-cols-5">
             {FOOTER.map((c) => (
               <nav key={c.title} aria-label={c.title}>
-                <p className="font-serif text-2xl">{c.title}</p>
+                <p className="font-medium">{c.title}</p>
                 <ul className="mt-2">
-                  {c.links.map(([href, label]) => <li key={href}><Link href={href} className="flex min-h-10 items-center text-sm text-taupe hover:text-espresso">{label}</Link></li>)}
+                  {c.links.map(([href, label]) => <li key={href}><Link href={href} className="inline-flex min-h-11 items-center text-[#C3D0CA] hover:text-raised lg:min-h-9">{label}</Link></li>)}
                 </ul>
               </nav>
             ))}
-            <div className="text-sm leading-relaxed text-taupe">
-              <p className="font-serif text-2xl text-espresso">About this demo</p>
-              <p className="mt-3">{BRAND} is a placeholder brand with sample products, prices and policies. Nothing is sold and no payment is taken. Your cart, stack and wishlist are kept in cookies in this browser only.</p>
+            <div className="col-span-2 max-w-[46ch] text-[#C3D0CA]">
+              <p className="font-medium text-raised">About this demo</p>
+              <p className="mt-3">{BRAND} is a placeholder brand with sample products, prices and policies. Nothing is sold and no payment is taken. The pictures are drawn by the site&apos;s own code. Your bag, stack, wishlist and wrist size are kept in cookies in this browser only.</p>
             </div>
           </div>
         </footer>

@@ -1,20 +1,24 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { MAX_STACK, parseRef, sanitizeStack } from "@/lib/catalog";
+import { cleanWrist } from "@/lib/wrist";
 import {
   cleanCart, cleanGift, COOKIES, decodeCart, decodeGift, decodeStack, decodeWishlist, encode, encodeCart, encodeOrder, MAX_AGE,
   type Gift, type Order, type ShopState,
 } from "@/lib/shop-state";
 
 interface Shop extends ShopState {
-  /** Adds pieces to the cart and opens it. Returns how many could be added. */
-  addToCart: (refs: string[], qty?: number) => number;
+  /** Adds pieces to the bag at once and says so, then opens it: straight away, or once `after`
+   *  (an animation) is over. Returns how many could be added. */
+  addToCart: (refs: string[], after?: () => Promise<void>) => number;
   setQty: (ref: string, qty: number) => void;
   setGift: (gift: Gift) => void;
   setStack: (refs: string[]) => void;
   /** False when the stack is full. */
   addToStack: (ref: string) => boolean;
   toggleWish: (slug: string) => void;
+  /** Remembers the wrist, in eighths of an inch. */
+  setWrist: (eighths: number) => void;
   /** Saves the demo order in this browser and empties the cart. */
   placeDemoOrder: (order: Order) => void;
   cartOpen: boolean;
@@ -42,6 +46,7 @@ const saved = {
   stack: () => decodeStack(cookie(COOKIES.stack)),
   wishlist: () => decodeWishlist(cookie(COOKIES.wishlist)),
   gift: () => decodeGift(cookie(COOKIES.gift)),
+  wrist: () => cleanWrist(cookie(COOKIES.wrist)),
 };
 
 export function ShopProvider({ initial, children }: { initial: ShopState; children: React.ReactNode }) {
@@ -51,7 +56,7 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
 
   // Another tab, or the back button, may have changed things meanwhile.
   useEffect(() => {
-    const sync = () => setState({ cart: saved.cart(), stack: saved.stack(), wishlist: saved.wishlist(), gift: saved.gift() });
+    const sync = () => setState({ cart: saved.cart(), stack: saved.stack(), wishlist: saved.wishlist(), gift: saved.gift(), wrist: saved.wrist() });
     window.addEventListener("focus", sync);
     window.addEventListener("pageshow", sync);
     return () => {
@@ -65,6 +70,7 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
     requestAnimationFrame(() => setMessage(m));
   }, []);
 
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const actions = useMemo(() => {
     const setCart = (cart: ShopState["cart"]) => {
       const clean = cleanCart(cart);
@@ -78,19 +84,19 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
     };
     return {
       setStack,
-      addToCart(refs: string[], qty = 1) {
+      addToCart(refs: string[], after?: () => Promise<void>) {
         const ok = refs.filter((r) => parseRef(r)?.available);
         if (!ok.length) return 0;
-        setCart([...saved.cart(), ...ok.map((ref) => ({ ref, qty }))]);
-        setCartOpen(true);
-        const n = ok.length * qty;
-        announce(ok.length === 1 ? `${parseRef(ok[0])!.product.name} added to your cart` : `${n} pieces added to your cart`);
+        setCart([...saved.cart(), ...ok.map((ref) => ({ ref, qty: 1 }))]);
+        announce(ok.length === 1 ? `${parseRef(ok[0])!.product.name} added to your bag` : `${ok.length} pieces added to your bag`);
+        if (after) void after().finally(() => setCartOpen(true));
+        else setCartOpen(true);
         return ok.length;
       },
       setQty(ref: string, qty: number) {
         setCart(saved.cart().map((l) => (l.ref === ref ? { ref, qty } : l)));
         const name = parseRef(ref)?.product.name;
-        announce(qty > 0 ? `${name}, quantity ${qty}` : `${name} removed from your cart`);
+        announce(qty > 0 ? `${name}, quantity ${qty}` : `${name} removed from your bag`);
       },
       setGift(next: Gift) {
         const gift = cleanGift(next);
@@ -110,6 +116,14 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
         save(COOKIES.wishlist, encode(wishlist));
         setState((s) => ({ ...s, wishlist }));
         announce(`${parseRef(slug)?.product.name} ${has ? "removed from" : "saved to"} your wishlist`);
+      },
+      setWrist(eighths: number) {
+        const wrist = cleanWrist(eighths);
+        if (wrist === null) return;
+        save(COOKIES.wrist, String(wrist));
+        // The rest of the page follows once the slider rests, so a drag stays smooth.
+        clearTimeout(settle.current);
+        settle.current = setTimeout(() => setState((s) => (s.wrist === wrist ? s : { ...s, wrist })), 160);
       },
       placeDemoOrder(order: Order) {
         save(COOKIES.order, encodeOrder(order));

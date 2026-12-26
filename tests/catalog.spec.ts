@@ -21,12 +21,12 @@ for (const vp of [
     await expect(first.getByTestId("product-price")).toHaveText("$68");
     await expect(first.getByTestId("product-image")).toBeVisible();
 
-    // Editorial serif headings, not a default sans template
+    // The names and titles are set in the site's own serif
     const h1Font = await page.getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).fontFamily);
-    expect(h1Font.toLowerCase()).toContain("cormorant");
-    // Muted luxe palette background (ivory), not plain white
+    expect(h1Font.toLowerCase()).toContain("baskervville");
+    // The cool page colour of the design system
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bg).not.toBe("rgb(255, 255, 255)");
+    expect(bg).toBe("rgb(227, 229, 227)");
     // No horizontal scroll on phone
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
@@ -35,7 +35,7 @@ for (const vp of [
     await expect(page).toHaveURL(/\/product\/aurelia$/);
     await expect(page.getByRole("heading", { level: 1, name: "Aurelia" })).toBeVisible();
     await expect(page.getByTestId("product-description")).toContainText("gold-filled");
-    await expect(page.getByTestId("product-hero-image")).toBeVisible();
+    await expect(page.getByTestId("stage")).toBeVisible();
     await expect(page.getByTestId("product-price")).toHaveText("$68");
     await expect(page.getByRole("button", { name: "Add to stack" })).toBeVisible();
     const overflow2 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

@@ -66,10 +66,10 @@ test("product: options change the price and the URL, and the cart survives a rel
   await page.reload();
   await expect(page.getByTestId("product-price")).toHaveText("$60");
 
-  await page.getByLabel("Quantity").selectOption("2");
-  await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+  await page.getByRole("button", { name: "Add to bag", exact: true }).click();
+  await drawer(page).getByRole("button", { name: /^One more Aurelia/ }).click();
   await expect(drawer(page)).toBeVisible();
-  await expect(drawer(page).getByTestId("cart-line")).toContainText("Sterling silver · Extended");
+  await expect(drawer(page).getByTestId("cart-line")).toContainText("Sterling silver, Extended");
   await expect(drawer(page).getByTestId("cart-subtotal")).toHaveText("$120");
   await expect(drawer(page).getByTestId("free-shipping")).toContainText("$30 away");
 
@@ -83,30 +83,28 @@ test("product: options change the price and the URL, and the cart survives a rel
   await page.reload();
   await expect(page.getByTestId("cart-total")).toHaveText("$180");
   await page.getByRole("button", { name: /^Remove Aurelia/ }).click();
-  await expect(page.getByText("Your cart is empty")).toBeVisible();
+  await expect(page.getByText("Your bag is empty")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Your cart is empty")).toBeVisible();
+  await expect(page.getByText("Your bag is empty")).toBeVisible();
 });
 
 test("product: sold-out pieces and choices cannot be bought", async ({ page }) => {
   await page.goto("/product/ombrine");
   await expect(page.getByRole("button", { name: "Sold out", exact: true }).first()).toBeDisabled();
   await page.goto("/product/solenne?finish=rose&size=petite");
-  await expect(page.getByRole("button", { name: "Sold out in this choice" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Sold out", exact: true }).first()).toBeDisabled();
   await page.getByText("Classic", { exact: true }).click();
-  await expect(page.getByRole("button", { name: "Add to cart", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Add to bag", exact: true })).toBeEnabled();
 });
 
-test("product: the size finder picks a size, and the letter piece keeps its letter", async ({ page }) => {
+test("product: the wrist picks a size, and the letter piece keeps its letter", async ({ page }) => {
   await page.goto("/product/cordelia-initial");
   await page.getByLabel("Letter").selectOption("M");
-  await page.getByRole("button", { name: "Find my size" }).click();
-  await page.getByLabel("Your wrist").fill("6.25");
-  await expect(page.getByTestId("size-advice")).toContainText("Generous");
-  await page.getByRole("button", { name: "Use this size" }).click();
+  await page.getByTestId("wrist").fill("50");
+  await expect(page.getByTestId("reading")).toHaveText("6¼ in wrist: Generous, about 62 beads");
   await expect(page).toHaveURL(/initial=M&size=generous/);
-  await page.getByRole("button", { name: "Add to cart", exact: true }).click();
-  await expect(drawer(page).getByTestId("cart-line")).toContainText("Letter M · Generous");
+  await page.getByRole("button", { name: "Add to bag", exact: true }).click();
+  await expect(drawer(page).getByTestId("cart-line")).toContainText("Letter M, Generous");
 });
 
 test("quick add asks for the size", async ({ page }) => {
@@ -114,7 +112,7 @@ test("quick add asks for the size", async ({ page }) => {
   await page.getByRole("button", { name: "Quick add Marisol" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("Petite", { exact: true }).click();
-  await dialog.getByRole("button", { name: /^Add to cart/ }).click();
+  await dialog.getByRole("button", { name: /^Add to bag/ }).click();
   await expect(drawer(page).getByTestId("cart-line")).toContainText("Petite");
 });
 
@@ -139,7 +137,7 @@ test("ready-made stack: pieces are priced, swappable and go to the cart together
   await expect(page.getByTestId("bundle-total")).toHaveText("$350");
   await page.getByLabel("Swap piece 5, Noir Onyx").selectOption("ivory-heishi");
   await expect(page.getByTestId("bundle-total")).toHaveText("$334");
-  await page.getByRole("button", { name: "Add all to cart" }).click();
+  await page.getByRole("button", { name: "Add all to bag" }).click();
   await expect(drawer(page).getByTestId("cart-subtotal")).toHaveText("$334");
   await expect(drawer(page).getByTestId("cart-line")).toHaveCount(4); // Aurelia twice is one line of two
 });
@@ -158,14 +156,14 @@ test("stack builder: reorder, resize, change metal, add the whole stack to the c
   const items = page.getByTestId("stack-item");
   await page.getByRole("button", { name: "Move Marisol up, position 2" }).click();
   await expect(items.first()).toContainText("Marisol");
-  await page.getByLabel("Your wrist").selectOption("petite");
+  await page.getByTestId("wrist").fill("42");
   await page.getByLabel("Metal for Aurelia, position 2").selectOption("silver");
   await expect(page.getByTestId("stack-total")).toHaveText("$138");
   await page.reload();
   await expect(items.first()).toContainText("Marisol");
   await expect(page.getByTestId("stack-total")).toHaveText("$138");
   await expect(page.getByTestId("share-link")).toHaveValue(/items=marisol~petite,aurelia~silver~petite$/);
-  await page.getByRole("button", { name: "Add the stack to cart" }).click();
+  await page.getByRole("button", { name: "Add these 2 to bag, $138" }).click();
   await expect(drawer(page).getByTestId("cart-line")).toHaveCount(2);
   await expect(drawer(page).getByTestId("cart-subtotal")).toHaveText("$138");
 });
@@ -182,8 +180,8 @@ test("a shared stack never replaces your own without asking", async ({ page }) =
 
 test("checkout: a marked demo step, no card fields, order page survives a reload", async ({ page }) => {
   await page.goto("/product/marisol");
-  await page.getByRole("button", { name: "Add to cart", exact: true }).click();
-  await drawer(page).getByRole("link", { name: "View cart and add a gift note" }).click();
+  await page.getByRole("button", { name: "Add to bag", exact: true }).click();
+  await drawer(page).getByRole("link", { name: "View bag and add a gift note" }).click();
   await page.getByRole("checkbox", { name: /gift/ }).check();
   await page.getByLabel(/Message on the card/).fill("100% yours, Léa");
   await page.reload();
@@ -272,6 +270,6 @@ test("phone: price and options come early, and the buy bar follows", async ({ pa
   await page.getByTestId("product-description").scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 900);
   await expect(page.getByTestId("buy-bar")).toBeVisible();
-  await page.getByRole("button", { name: "Add Aurelia to cart" }).last().click();
+  await page.getByRole("button", { name: "Add Aurelia to bag" }).click();
   await expect(drawer(page).getByTestId("cart-line")).toHaveCount(1);
 });
