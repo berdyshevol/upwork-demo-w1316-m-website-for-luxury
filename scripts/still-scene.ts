@@ -1,4 +1,4 @@
-import { beadBatch, beadList, camera, createStage, kit, letterTexture, newOn, wristX, type Shot, type Strand } from "../components/mandrel/engine";
+import { beadBatch, beadList, camera, coinSeed, createStage, kit, letterTexture, newOn, wristX, type Shot, type Strand } from "../components/mandrel/engine";
 import { BALL_VS, beadFS, discVS } from "../components/mandrel/shaders";
 import type { Bench } from "./bench-scene";
 import { MACRO } from "./macro-look";
@@ -59,6 +59,7 @@ function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<
       const mid = Math.floor(n * 0.5), coin = s.letter !== undefined && i === mid;
       if (s.letter !== undefined && Math.abs(i - mid) === 1) continue;
       const b = list.add(p[0], p[1], p[2], coin ? 4 : s.r, s.beads[i % s.beads.length], i);
+      if (coin) list.seed[b] = coinSeed(0);
       if (coin && piece.kind === "line") { const e = 1.15; list.pos[b * 4 + 1] = 4 * Math.cos(e) + 0.6; list.axis.set([0, Math.sin(e), Math.cos(e), 0.55], b * 4); }
       else if (coin) { list.pos[b * 4 + 1] = 4.02; list.pos[b * 4 + 2] += 0.4; const e = 0.22; list.axis.set([0, Math.sin(e), Math.cos(e), 0.55], b * 4); }
       else list.axis.set([t[0] / l, t[1] / l, t[2] / l, s.disc ? s.pitch * 0.47 : 0], b * 4);
@@ -208,7 +209,7 @@ async function tableScene(canvas: HTMLCanvasElement, font: string) {
     canvas.height = h;
     list.n = small.n = 0;
     lay(piece, list, small, strip?.macro);
-    engrave(piece.strands.find((s) => s.letter !== undefined)?.letter);
+    engrave(piece.strands.flatMap((s) => s.letter ?? []).slice(0, 1));
     let shot = CARD[piece.kind];
     const pile = piece.strands.reduce((h, s) => h + s.r * 2, 0);
     if (piece.group) shot = table(piece.group.mm, piece.group.y);

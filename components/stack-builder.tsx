@@ -2,12 +2,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { itemsOf, totalOf } from "@/lib/bundles";
-import { formatPrice, isAvailable, makeRef, materialOf, MAX_STACK, priceOf, productHref, STACKABLE } from "@/lib/catalog";
+import { completeSelection, formatPrice, isAvailable, makeRef, materialOf, MAX_STACK, needsLetter, optionsOf, priceOf, productHref, STACKABLE, type Item, type Selection } from "@/lib/catalog";
 import { strandOf } from "@/lib/strand";
 import { beadCount, fitFor, inSize, refInSize, sizeOfWrist, WRIST, wristOfSize, wristText } from "@/lib/wrist";
 import { Stage, type StageHandle, type StageMode } from "./mandrel/stage";
 import { ProductPicture } from "./picture";
-import { OptionSelects } from "./option-picker";
+import { fieldClass, OptionSelects } from "./option-picker";
 import { useShop } from "./shop-provider";
 import { Button } from "@/components/ui/button";
 import { StylingPanel } from "./styling-panel";
@@ -38,10 +38,11 @@ export function StackBuilder({ shared }: { shared: string[] | null }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ refs: string[]; keys: string[]; said: string } | null>(null);
   const [full, setFull] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null); // the strand whose letter is being chosen; it stays while the keyboard goes through the letters
   const [mode, setMode] = useState<StageMode>("poster");
   const [origin, setOrigin] = useState("");
   const [copied, setCopied] = useState(false);
-  const linkRef = useRef<HTMLInputElement>(null), undoRef = useRef<HTMLButtonElement>(null), stage = useRef<StageHandle>(null);
+  const linkRef = useRef<HTMLInputElement>(null), undoRef = useRef<HTMLButtonElement>(null), letterRef = useRef<HTMLSelectElement>(null), stage = useRef<StageHandle>(null);
 
   useEffect(() => setOrigin(window.location.origin), []);
   // A shared link opened by someone with no stack of their own becomes their stack,
@@ -87,7 +88,22 @@ export function StackBuilder({ shared }: { shared: string[] | null }) {
     if (items.length >= MAX_STACK) { setFull(true); announce(FULL); return; }
     const key = `n${nextId.current++}`;
     commit([...items, makeRef(p, inSize(p, {}, wrist))], [...keys, key]);
-    announce(`${p.name} added, ${items.length + 1} of ${MAX_STACK}`);
+    setAsking(null);
+    if (p.options.initial) setPicked(null); // the question below takes the place of the strand's tools
+    announce(`${p.name} added, ${items.length + 1} of ${MAX_STACK}${p.options.initial ? ". Choose its letter" : ""}`);
+  }
+  /** A letter only completes a piece: a shared stack that is being looked at stays apart from the visitor's own. */
+  function engrave(i: number, sel: Selection) {
+    const next = items.map((r, k) => (k === i ? makeRef(list[i].product, sel) : r));
+    if (!viewingShared) return commit(next, keys);
+    setViewing(next);
+    window.history.replaceState(null, "", `/stack?items=${next.join(",")}`);
+  }
+  function askLetter() {
+    setUndo(null);
+    setPicked(null);
+    setAsking(keys[blank]);
+    setTimeout(() => { letterRef.current?.scrollIntoView({ block: "center" }); letterRef.current?.focus({ preventScroll: true }); }, 0);
   }
 
   const FULL = `The mandrel holds ${MAX_STACK} strands. Take one off to add another.`;
@@ -95,7 +111,8 @@ export function StackBuilder({ shared }: { shared: string[] | null }) {
   const shareLink = origin ? `${origin}/stack?items=${items.join(",")}` : "";
   const unmade = measured && !viewing ? list.filter((i) => fitFor(i.product, wrist).size === null) : [];
   const size = sizeOfWrist(wrist), out = list.some((i) => !i.available), ok = list.length > 0 && !out && !unmade.length;
-  const label = !list.length ? "Choose a bracelet first" : unmade.length ? `${unmade[0].product.name} is not made in ${size.label}` : out ? "One bracelet is sold out" : list.length === 1 ? `Add this to bag, ${formatPrice(total)}` : `Add these ${list.length} to bag, ${formatPrice(total)}`;
+  const blank = list.findIndex(needsLetter), asked = asking && keys.includes(asking) ? keys.indexOf(asking) : blank;
+  const label = !list.length ? "Choose a bracelet first" : unmade.length ? `${unmade[0].product.name} is not made in ${size.label}` : out ? "One bracelet is sold out" : blank >= 0 ? "Choose a letter" : list.length === 1 ? `Add this to bag, ${formatPrice(total)}` : `Add these ${list.length} to bag, ${formatPrice(total)}`;
   const beads = list.reduce((n, i) => n + beadCount(i.product, fitFor(i.product, wrist).inside), 0);
   const strandKey = list.map((i, k) => `${keys[k]}:${i.product.slug}:${i.sel.finish}:${i.sel.initial}`).join();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- size does not change a strand, the wrist does
@@ -139,7 +156,7 @@ export function StackBuilder({ shared }: { shared: string[] | null }) {
             <p className="lg:mt-0.5"><span data-testid="stack-total" className="text-read font-medium">{formatPrice(total)}</span> <span className="text-soft">for {list.length} of {MAX_STACK} bracelets</span></p>
           </div>
           <WristSlider value={wrist} onChange={measure} label={measured ? "Your wrist" : "Wrist"} />
-          <div className="pt-3 lg:pt-0"><Button size="lg" className="w-full lg:min-w-64" disabled={!ok} onClick={() => addToCart(items, { after: () => stage.current?.leave() ?? Promise.resolve() })}>{label}</Button></div>
+          <div className="pt-3 lg:pt-0"><Button size="lg" className="w-full lg:min-w-64" disabled={!ok} onClick={() => { if (blank >= 0) askLetter(); else addToCart(items, { after: () => stage.current?.leave() ?? Promise.resolve() }); }}>{label}</Button></div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-1 text-pretty text-sm text-soft lg:mt-4 [&>:last-child]:lg:ml-auto"><p>Add bracelets in the order you would wear them. Three to five usually feels right.</p><DrawnNote still={mode === "still"} showing="each piece on its own" /><OutsideRange /></div>
 
@@ -152,6 +169,15 @@ export function StackBuilder({ shared }: { shared: string[] | null }) {
               <button className="link min-h-11 disabled:text-soft disabled:no-underline" disabled={at === 0} onClick={() => move(at, -1)}>Move left</button>
               <button className="link min-h-11 disabled:text-soft disabled:no-underline" disabled={at === list.length - 1} onClick={() => move(at, 1)}>Move right</button>
               <button className="link min-h-11" onClick={() => remove(at)}>Remove</button>
+            </div>
+          ) : asked >= 0 ? (
+            <div data-testid="letter-question" className="flex items-center gap-x-3 sm:gap-x-4">
+              <label htmlFor="stack-letter">{asked === blank ? `Which letter for ${list[asked].product.name}?` : `Letter for ${list[asked].product.name}`}</label>
+              <select ref={letterRef} id="stack-letter" value={list[asked].sel.initial ?? ""} onBlur={() => setAsking(null)} onChange={(e) => { setAsking(keys[asked]); engrave(asked, { ...list[asked].sel, initial: e.target.value }); }} className={fieldClass}>
+                <option value="" disabled>Choose</option>
+                {optionsOf(list[asked].product).find((o) => o.id === "initial")!.values.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+              </select>
+              {asked === blank && <span className="text-sm text-soft max-sm:hidden">{shownWith(list[asked])}</span>}
             </div>
           ) : full ? <p className="text-error">{FULL}</p> : mode === "live" && list.length > 0 ? <p className="text-soft">Tap a strand to move it or take it off.</p> : null}
         </div>
@@ -202,8 +228,9 @@ export function StackBuilder({ shared }: { shared: string[] | null }) {
                       <Link href={productHref(it.product, it.sel)} className="font-serif text-name hover:underline hover:decoration-edge hover:underline-offset-4">{it.product.name}</Link>
                       <p className="text-sm text-soft">{materialOf(it.product, it.sel)}</p>
                       <p className="text-sm text-soft">{measured && !viewing ? f.note || f.label : sizeOfRef(it.sel.size)}</p>
+                      {needsLetter(it) && <p className="text-sm text-soft">{shownWith(it)}, until you choose one</p>}
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <OptionSelects product={it.product} sel={it.sel} skip={["size"]} label={`${it.product.name}, position ${i + 1}`} onChange={(sel) => commit(items.map((r, k) => (k === i ? makeRef(it.product, sel) : r)), keys)} />
+                        <OptionSelects product={it.product} sel={it.sel} skip={["size"]} open={needsLetter(it) ? ["initial"] : []} label={`${it.product.name}, position ${i + 1}`} onChange={(sel, id) => (id === "initial" ? engrave(i, sel) : commit(items.map((r, k) => (k === i ? makeRef(it.product, sel) : r)), keys))} />
                       </div>
                     </div>
                     <span>{it.available ? formatPrice(it.price) : "Sold out"}</span>
@@ -228,4 +255,5 @@ export function StackBuilder({ shared }: { shared: string[] | null }) {
     </>
   );
 }
+const shownWith = ({ product, sel }: Item) => `Shown with the letter ${completeSelection(product, sel).initial}`;
 const sizeOfRef = (id?: string) => (id ? id[0].toUpperCase() + id.slice(1) : "");

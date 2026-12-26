@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { itemsOf, totalOf, type Bundle } from "@/lib/bundles";
-import { formatPrice, getProduct, makeRef, materialOf, priceOf, productHref, PRODUCTS } from "@/lib/catalog";
+import { completeSelection, formatPrice, getProduct, makeRef, materialOf, priceOf, productHref, PRODUCTS } from "@/lib/catalog";
 import { addLabel, setFor, sizePiece, type SizedPiece } from "@/lib/offer";
 import { asksSize } from "@/lib/gifts";
 import { SIZE_CHART, type OptionId } from "@/lib/options";
@@ -18,14 +18,14 @@ type Piece = SizedPiece & { open?: OptionId[] };
 
 /** A ready-made set: every piece is shown, priced, linked and can be changed. A piece that is not
  *  made in the visitor's size stays in the list, says so, and is left out of the price.
- *  A gift set is for somebody else: her size and her letter are asked for, never guessed. */
+ *  A letter is asked for, never guessed; in a gift set, which is for somebody else, so is the size. */
 export function BundleView({ bundle, size }: { bundle: Bundle; /** Of a gift set, from the address. */ size?: SizeId | null }) {
   const { addToCart, setGift, gift: card, wrist } = useShop();
   const gift = bundle.kind === "gift-set", asks = !gift || asksSize(bundle);
   const mine = gift ? (asks && size ? wristOfSize(size) : null) : wristFor(bundle, wrist);
   const [pieces, setPieces] = useState<Piece[]>(() => setFor(bundle.pieces, mine).pieces.map((x) => {
     const p = itemsOf([x.ref])[0].product;
-    return { ...x, open: gift ? [...(p.options.initial ? ["initial" as const] : []), ...(p.options.size && asks && mine === null ? ["size" as const] : [])] : [] };
+    return { ...x, open: [...(p.options.initial ? ["initial" as const] : []), ...(gift && p.options.size && asks && mine === null ? ["size" as const] : [])] };
   }));
   const [asked, setAsked] = useState<string>(() => (mine === null ? "" : sizeOfWrist(mine).id));
   const items = itemsOf(pieces.map((x) => x.ref)), first = itemsOf(bundle.pieces);
@@ -34,15 +34,16 @@ export function BundleView({ bundle, size }: { bundle: Bundle; /** Of a gift set
   const here = items.filter((_, i) => !pieces[i].missing), refs = here.map((i) => i.ref);
   const allOk = here.every((i) => i.available), part = here.length < items.length;
   const sizes = new Set(items.flatMap((i, k) => (i.sel.size ? [pieces[k].missing || pieces[k].note ? asked : i.sel.size] : [])));
-  const changed = items.some((it, i) => it.product.slug !== first[i].product.slug || it.sel.finish !== first[i].sel.finish || it.sel.initial !== first[i].sel.initial);
+  const drawn = (i: number) => completeSelection(items[i].product, items[i].sel).initial; // an A, until a letter is chosen
+  const changed = items.some((it, i) => it.product.slug !== first[i].product.slug || it.sel.finish !== first[i].sel.finish || drawn(i) !== completeSelection(first[i].product, first[i].sel).initial);
   // A new piece takes the size the old one had, or was meant to have.
   const swap = (i: number, slug: string): Piece => {
-    const q = getProduct(slug)!, old = items[i].sel, open: OptionId[] = [...(gift && q.options.initial ? ["initial" as const] : []), ...(pieces[i].open?.includes("size") && q.options.size ? ["size" as const] : [])], size = pieces[i].missing || pieces[i].note ? asked : old.size;
+    const q = getProduct(slug)!, old = items[i].sel, open: OptionId[] = [...(q.options.initial ? ["initial" as const] : []), ...(pieces[i].open?.includes("size") && q.options.size ? ["size" as const] : [])], size = pieces[i].missing || pieces[i].note ? asked : old.size;
     return { ...(size && q.options.size ? sizePiece(makeRef(q, old), wristOfSize(size)) : { ref: makeRef(q, old), note: "" }), open };
   };
   // What is still open, in the order it is asked for.
   const missing = (["initial", "size"] as const).find((id) => pieces.some((x) => x.open?.includes(id)));
-  const noSize = pieces.some((x) => x.open?.includes("size")), letter = items.find((_, i) => pieces[i].open?.includes("initial"))?.sel.initial;
+  const noSize = pieces.some((x) => x.open?.includes("size")), waiting = pieces.findIndex((x) => x.open?.includes("initial")), letter = waiting >= 0 && !changed ? drawn(waiting) : "";
   const total = totalOf(refs), from = noSize && SIZE_CHART.some((s) => totalOf(refs.map((r) => sizePiece(r, wristOfSize(s.id)).ref)) > total);
   const add = () => { if (addToCart(refs) && gift) setGift({ ...card, wrap: true }); };
   const field = "h-11 rounded border border-edge bg-transparent px-3";

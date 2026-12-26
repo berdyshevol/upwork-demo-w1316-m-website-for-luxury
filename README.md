@@ -16,12 +16,12 @@ A jeweller sizes a bracelet on a tapered rod called a mandrel. The shop has one:
 
 - **Home, bracelet pages, `/stack`**: the mandrel. Drag the picture or use the slider, 5 to 7 in by eighths. Tap a strand to stretch it. "Wear it with" puts matching pieces beside the first and adds them all to the bag.
 - **Home** below the mandrel: five loose strands at one scale, each a link to its bracelet; a chooser for the ready-made stacks that adds a whole stack to the bag; necklace, earrings and ring at their true relative size.
-- **Honest sizes**: with a saved wrist every price is the price of that size. A piece that is not made in it is named and left out of a stack's price and button; no size is changed silently. The gift page, and the budget links from it (`/shop?for=gift`), ignore the buyer's own wrist.
+- **Honest sizes**: with a saved wrist every price is the price of that size, in search too. A piece that is not made in it is named and left out of a stack's price and button; no size is changed silently. The gift page, and the budget links from it (`/shop?for=gift`), ignore the buyer's own wrist.
 - **Shop** (`/shop`, `/shop/bracelets`, `/shop/necklaces`, `/shop/earrings`, `/shop/rings`): pick beads from a jeweller's tray, a metal and a pearl or stone, and the collection restrings itself. Sort and filter adds wrist size, bead size and price, with live counts and five sort orders. Sorting and the price filter always use the price printed on the card. The view is kept in the address, so it can be shared.
 - **Buying from the shop page**: Add asks only for what is not known yet, a size, a letter, a length or a ring size, and never guesses. The first size is remembered. Pieces go in one after another without the bag opening; a bar at the bottom shows the last one, with undo.
 - **Product pages** (`/product/<slug>`): one buying row with metal, bead size, wrist, length, ring size or letter. A choice that costs more, is sold out or is not made says so before it is chosen, and a letter is never guessed. On a phone the front of the strands stays in view while pieces are put on, and a buy button is always in sight. "How to measure" opens on the page. Below, the same beads enlarged to about ten times their size with a true 10 mm mark, care for each material in the piece, and the pieces made to match. The chosen variant is in the address.
-- **Build a stack** (`/stack`): up to seven strands on the mandrel. Add, reorder, remove with undo, change metals, size all of them with one slider, share by link, add everything to the bag. An optional styling note can be written by AI (see below).
-- **Ready-made stacks and gift sets** (`/stacks`, `/gifts/<slug>`): every piece is shown, priced, linked and can be swapped. A gift set asks for the size and the letter and never guesses them.
+- **Build a stack** (`/stack`): up to seven strands on the mandrel. Add, reorder, remove with undo, change metals, size all of them with one slider, share by link, add everything to the bag. A strand with a letter asks which one before the stack can go into the bag, also when it comes from a shared link. "How should you wear it?" shows a prepared note for the stack (see "Styling note" below).
+- **Ready-made stacks and gift sets** (`/stacks`, `/gifts/<slug>`): every piece is shown, priced, linked and can be swapped. A gift set asks for the size and the letter and never guesses them; a piece with a letter that is swapped into a stack asks for it too.
 - **Gifts** (`/gifts`): write the card first, on the card itself; the words are the ones in the bag and at checkout. Then say who it is for and, once, her bracelet size, or measure a bracelet she already wears. Four pieces, one tap each. An add from here marks the order as a gift, with undo. The person and the size are in the address (`/gifts?who=friend&size=classic`) and work without JavaScript. The buyer's own wrist is neither used nor changed.
 - **About** (`/about`): four strands on the bench, from finished to just begun; what the materials are and are not; and, for the owner, what is owned and what still costs money.
 - **Contact** (`/contact`): one sheet with topics that answer from the shop's own terms and size table. "See the letter" shows it as the owner would receive it. In this demo nothing is sent or stored. A question about a size brings the piece along (`/contact?about=size&piece=aurelia`).
@@ -66,12 +66,13 @@ Where the owner's own photographs can go later: first the large stack picture on
 
 ## Where the visitor's data lives
 
-Bag, stack, wishlist, gift note and wrist size are kept in cookies in the visitor's own browser, as short references such as `aurelia~silver~petite`. Names and prices always come from the catalogue. Nothing is held in server memory, so the demo behaves the same on any server instance. A stack link (`/stack?items=aurelia,marisol~silver`) carries the whole stack.
+Bag, stack, wishlist, gift note and wrist size are kept in cookies in the visitor's own browser, as short references such as `aurelia~silver~petite`. A letter is always named (`cordelia-initial~A`); without one the piece still waits for its letter. Names and prices always come from the catalogue. Nothing is held in server memory, so the demo behaves the same on any server instance. A stack link (`/stack?items=aurelia,marisol~silver`) carries the whole stack.
 
-## AI styling note (optional)
+## Styling note
 
-- Without a key, the request goes to the author's shared queue if the deployment sets `DEMO_LLM_URL`. If that is off, slow or busy, the visitor gets a prepared note.
-- With their own key (`/settings`, Anthropic, OpenAI or Google), the call goes from the browser straight to the provider. The key is stored only in that browser.
+- As shipped, the note in the stack builder is a prepared one: our own sentences, put together for the pieces and the occasion (`lib/styling.ts`). It needs no key, and the page calls it a prepared note.
+- Live notes are the owner's choice. If the deployment sets `DEMO_LLM_URL` to a queue of its own, notes are written there by AI and the page says so. When it is slow or busy, the visitor gets a prepared note.
+- `/settings` is a page for the owner to try live notes with a key of their own (Anthropic, OpenAI or Google). No page links to it for shoppers. The key is stored only in that browser, and the call goes from the browser straight to the provider.
 
 ## Run and test
 

@@ -1,6 +1,6 @@
 import { LOOKS, METAL, PEARL } from "./looks";
 import type { BeadId } from "@/lib/beads";
-import { BALL_VS, beadFS, BINS, CORD_FS, CORD_VS, discVS, FLOATS, MANDREL_VS, mandrelFS, RATIO } from "./shaders";
+import { BALL_VS, beadFS, BINS, CELLS, CORD_FS, CORD_VS, discVS, FLOATS, MANDREL_VS, mandrelFS, RATIO } from "./shaders";
 
 // WebGL2 renderer for strung beads on a jeweller's oval mandrel. No library. Units are millimetres:
 // the mandrel lies along x, y is up, and its size at x follows the inch scale, 60 mm per inch of wrist.
@@ -204,7 +204,7 @@ export function beadBatch(gl: Gl, k: Kit, max: number, disc: boolean) {
 export function beadList(max: number) {
   const pos = new Float32Array(max * 4), col = new Float32Array(max * 4), axis = new Float32Array(max * 4), seed = new Float32Array(max), packed = new Float32Array(max), link = new Int32Array(max * 4);
   return {
-    n: 0, pos, col, axis, link,
+    n: 0, pos, col, axis, link, seed,
     add(x: number, y: number, z: number, r: number, id: BeadId, i: number) {
       const k = this.n++, look = LOOKS[id], c = look.shades[(i * 7 + 3) % look.shades.length];
       seed[k] = (Math.sin(i * 78.233 + r) * 43758.5453) % 1;
@@ -238,23 +238,28 @@ export function beadList(max: number) {
   };
 }
 
-/** The engraved letter, as a soft mask. */
+/** Marks a bead as the letter disc of cell `cell`: polished metal has no grain, so its seed is free to say which. */
+export const coinSeed = (cell: number) => (cell + 0.5) / CELLS;
+/** The engraved letters as soft masks, side by side: every strand has its own. */
 export function letterTexture(gl: Gl, k: Kit, unit: number, font: string) {
   const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true })!;
-  c.width = c.height = 256;
+  c.width = 256 * CELLS;
+  c.height = 256;
   const tex = k.texture(unit, gl.LINEAR_MIPMAP_LINEAR);
   let shown: string | null = null;
-  return (letter = "") => {
-    if (letter === shown) return;
-    shown = letter;
+  return (letters: string[]) => {
+    if (letters.join() === shown) return;
+    shown = letters.join();
     g.fillStyle = "#000";
-    g.fillRect(0, 0, 256, 256);
+    g.fillRect(0, 0, c.width, 256);
     g.fillStyle = "#fff";
     g.textAlign = "center";
     g.font = `160px ${font}`;
     g.filter = "blur(1.5px)";
-    const box = g.measureText(letter || "I");
-    g.fillText(letter, 128, 128 + (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2);
+    letters.forEach((letter, i) => {
+      const box = g.measureText(letter);
+      g.fillText(letter, i * 256 + 128, 128 + (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2);
+    });
     g.filter = "none";
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -355,7 +360,7 @@ export function createStage(canvas: HTMLCanvasElement, font: string) {
         if (u < 0) { py += u * 0.93; pz += r * 1.1 * Math.min(1, -u / d) - u * 0.12; }
         px = x0 + Math.max(0, top - py) * s.tilt;
       };
-      const first = list.n, count = Math.ceil(q.n + 6);
+      const first = list.n, count = Math.ceil(q.n + 6), cell = strands.slice(0, row).filter((x) => x.letter !== undefined).length;
       let seated = 0, loose = false;
       for (let i = 0; i < count && i < MAX_BEADS; i++) {
         const on = q.on[i];
@@ -374,6 +379,7 @@ export function createStage(canvas: HTMLCanvasElement, font: string) {
         place(u + e);
         const t = unit([px - ax, py - ay, pz - az]);
         if (coin) { // it lies flat against the wrist, its face outwards
+          list.seed[b] = coinSeed(cell);
           const face = unit(cross([1, 0, 0], t));
           if (dot(face, [0, ay, az]) < 0) face.forEach((v, c) => (face[c] = -v));
           list.pos[b * 4 + 1] += face[1] * 0.3; list.pos[b * 4 + 2] += face[2] * 0.3;
@@ -440,7 +446,7 @@ export function createStage(canvas: HTMLCanvasElement, font: string) {
       const W = canvas.width, H = canvas.height, { vp, cam } = camera(s.shot, W / H);
       last = { vp };
       build(strands, s);
-      engrave(strands.find((q) => q.letter !== undefined)?.letter);
+      engrave(strands.flatMap((q) => q.letter ?? []));
       gl.viewport(0, 0, W, H);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

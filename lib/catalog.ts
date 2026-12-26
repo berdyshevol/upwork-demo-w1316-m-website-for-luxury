@@ -60,7 +60,8 @@ export const wornWith = (p: Product): Product[] =>
 
 // --- Options and variants ---------------------------------------------------
 
-/** One chosen value per option the product has, e.g. { finish: "silver", size: "petite" }. */
+/** One chosen value per option the product has, e.g. { finish: "silver", size: "petite" }.
+ *  A missing letter means that nobody has chosen one: pictures then show an A, but it cannot be bought. */
 export type Selection = Partial<Record<OptionId, string>>;
 
 export interface ProductOption {
@@ -116,6 +117,7 @@ export function priceRange(p: Product, fixed: Selection = {}): { min: number; ma
 export function describeSelection(p: Product, sel: Selection): string {
   const full = completeSelection(p, sel);
   return optionsOf(p)
+    .filter((o) => o.id !== "initial" || sel.initial)
     .map((o) => {
       const label = o.values.find((v) => v.id === full[o.id])!.label;
       return o.id === "initial" ? `Letter ${label}` : label;
@@ -124,7 +126,8 @@ export function describeSelection(p: Product, sel: Selection): string {
 }
 
 // --- Refs: one short string per variant, used in cookies and share links -----
-// "aurelia" is the default variant; "aurelia~silver~petite" names what differs.
+// "aurelia" is the default variant; "aurelia~silver~petite" names what differs. A letter has no
+// default: "cordelia-initial~A" is a chosen A, "cordelia-initial" still waits for its letter.
 
 export interface Item {
   ref: string;
@@ -134,14 +137,16 @@ export interface Item {
   available: boolean;
 }
 
-export function makeRef(p: Product, sel: Selection = {}): string {
-  const full = completeSelection(p, sel);
-  const defaults = completeSelection(p);
-  const changed = optionsOf(p).filter((o) => full[o.id] !== defaults[o.id]).map((o) => full[o.id]!);
-  return [p.slug, ...changed].join("~");
+/** The choices worth naming: what differs from the default, and every letter that was chosen. */
+function named(p: Product, sel: Selection): [OptionId, string][] {
+  const full = completeSelection(p, sel), defaults = completeSelection(p);
+  return optionsOf(p).filter((o) => (o.id === "initial" ? sel.initial === full.initial : full[o.id] !== defaults[o.id])).map((o) => [o.id, full[o.id]!]);
 }
+export const makeRef = (p: Product, sel: Selection = {}): string => [p.slug, ...named(p, sel).map(([, v]) => v)].join("~");
+/** Nobody has said which letter to engrave yet, so the piece cannot go into a bag. */
+export const needsLetter = ({ product, sel }: Pick<Item, "product" | "sel">): boolean => !!product.options.initial && !sel.initial;
 
-/** Null for unknown products. Unknown option values fall back to the default. */
+/** Null for unknown products. Unknown option values fall back to the default; an unnamed letter stays open. */
 export function parseRef(ref: unknown): Item | null {
   if (typeof ref !== "string") return null;
   const [slug, ...values] = ref.split("~");
@@ -153,6 +158,7 @@ export function parseRef(ref: unknown): Item | null {
     if (hit) sel[o.id] = hit;
   }
   const full = completeSelection(product, sel);
+  if (needsLetter({ product, sel })) delete full.initial;
   return { ref: makeRef(product, full), product, sel: full, price: priceOf(product, full), available: isAvailable(product, full) };
 }
 
@@ -164,10 +170,7 @@ export function selectionFromParams(p: Product, params: Record<string, string | 
 }
 
 export function productHref(p: Product, sel: Selection = {}): string {
-  const full = completeSelection(p, sel);
-  const defaults = completeSelection(p);
-  const q = new URLSearchParams();
-  for (const o of optionsOf(p)) if (full[o.id] !== defaults[o.id]) q.set(o.id, full[o.id]!);
+  const q = new URLSearchParams(named(p, sel));
   return `/product/${p.slug}${q.size ? `?${q}` : ""}`;
 }
 

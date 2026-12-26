@@ -8,11 +8,11 @@ import { Button } from "@/components/ui/button";
 type Source = "byok" | "shared" | "seeded";
 interface Result { text: string; source: Source; note?: string }
 
-export const BYOK_HINT = "Choose a provider and paste your API key in Settings to enable live AI.";
-const SHARED_PROGRESS = "Answering on the author's shared key, this takes a while. Add your own key in Settings for instant replies.";
 const POLL_MS = 2000;
 const MAX_WAIT_MS = 3 * 60 * 1000;
 
+/** A prepared note for the stack, put together from our own sentences. It is written live only where the
+ *  owner has set that up (README, "Styling note"), and then the page says so. Keys are never a shopper's business. */
 export function StylingPanel({ items }: { items: string[] }) {
   const [byok, setByok] = useState<Byok | null>(null);
   const [shared, setShared] = useState<boolean | null>(null);
@@ -54,8 +54,8 @@ export function StylingPanel({ items }: { items: string[] }) {
       return seeded();
     }
     if (created.mode === "rate-limited")
-      return seeded("The shared key is busy right now. Please try again in a minute. Here are our atelier notes meanwhile.");
-    if (created.mode !== "queued" || !created.id) return seeded("The shared key couldn't take the request, so here are our atelier notes.");
+      return seeded("The live writer is busy right now, so here is a prepared note. You can try again in a minute.");
+    if (created.mode !== "queued" || !created.id) return seeded("The live writer could not take this one, so here is a prepared note.");
     const started = Date.now();
     while (Date.now() - started < MAX_WAIT_MS) {
       await new Promise((r) => setTimeout(r, POLL_MS));
@@ -65,12 +65,12 @@ export function StylingPanel({ items }: { items: string[] }) {
           status: string; response?: string; error?: string;
         };
         if (job.status === "done" && job.response) return { text: job.response, source: "shared" };
-        if (job.status !== "running") return seeded("The shared key couldn't finish this one, so here are our atelier notes.");
+        if (job.status !== "running") return seeded("The live writer could not finish this one, so here is a prepared note.");
       } catch {
         /* transient: keep polling */
       }
     }
-    return seeded("The shared key took longer than 3 minutes, so here are our atelier notes. Add your own key for instant replies.");
+    return seeded("The live writer took longer than three minutes, so here is a prepared note.");
   }
 
   async function request() {
@@ -84,7 +84,7 @@ export function StylingPanel({ items }: { items: string[] }) {
         try {
           setResult({ text: await generateStylingNote(cfg, items, occasion), source: "byok" });
         } catch {
-          setResult(seeded("Your key couldn't reach the provider just now, so here are our atelier notes instead. Check the key in Settings."));
+          setResult(seeded(`${PROVIDERS.find((p) => p.id === cfg.provider)?.label ?? "The provider"} could not be reached with the saved key, so here is a prepared note.`));
         }
       } else {
         setBusy("shared");
@@ -99,9 +99,9 @@ export function StylingPanel({ items }: { items: string[] }) {
 
   const providerLabel = byok ? PROVIDERS.find((p) => p.id === byok.provider)?.label ?? "mock" : "";
   const sourceLabel: Record<Source, string> = {
-    byok: `Your key, ${providerLabel} ${byok?.model ?? ""}`.trim(),
-    shared: "Author's shared key",
-    seeded: "Atelier notes, prepared copy",
+    byok: `Written live by AI, ${providerLabel} ${byok?.model ?? ""}`.trim(),
+    shared: "Written live by AI",
+    seeded: "Prepared note",
   };
 
   return (
@@ -109,7 +109,7 @@ export function StylingPanel({ items }: { items: string[] }) {
       <div className="min-w-0 lg:col-span-5">
         <h2>How should you wear it?</h2>
         <p className="mt-4 text-sm leading-relaxed text-soft">
-          Name the occasion or the mood, and our stylist writes a note for exactly the bracelets in your stack.
+          Name the occasion or the mood for a short note on wearing exactly the bracelets in your stack.
         </p>
         <form
           className="mt-8"
@@ -141,16 +141,16 @@ export function StylingPanel({ items }: { items: string[] }) {
             ))}
           </div>
           <Button type="submit" size="lg" className="mt-8 w-full sm:w-auto" disabled={!!busy}>
-            {busy ? "Writing…" : "Write my styling note"}
+            {busy ? "One moment…" : "Show my styling note"}
           </Button>
         </form>
         <div className="mt-6 text-sm leading-relaxed text-soft">
           {byok ? (
-            <p>Using your own {providerLabel} key. It stays in this browser and calls the provider directly. <Link href="/settings" className="link">Change</Link></p>
+            <p>Notes are written live by {providerLabel}, with the key saved in this browser. <Link href="/settings" className="text-ink link">Change</Link></p>
           ) : shared === false ? (
-            <p data-testid="byok-hint">{BYOK_HINT} <Link href="/settings" className="text-ink link">Open Settings</Link></p>
+            <p data-testid="note-kind">These are prepared notes: our own sentences, put together for your pieces and your occasion.</p>
           ) : shared ? (
-            <p>No key needed: notes are written on the author&apos;s shared key, which queues and can take a minute or more. <Link href="/settings" className="text-ink link">Add your own key</Link> for instant replies.</p>
+            <p data-testid="note-kind">Notes are written live by AI, which can take a minute or more. If it is busy, you get a prepared note.</p>
           ) : null}
         </div>
       </div>
@@ -159,11 +159,11 @@ export function StylingPanel({ items }: { items: string[] }) {
         {busy === "shared" && (
           <div role="status" className="text-sm leading-relaxed text-soft">
             <div className="mb-4 h-px w-full overflow-hidden bg-line"><div className="h-px w-1/3 animate-pulse bg-lacquer" /></div>
-            <p>{SHARED_PROGRESS}</p>
-            <p className="mt-2 text-sm">Waiting {elapsed}s…</p>
+            <p>Your note is being written. This can take a minute or more.</p>
+            <p className="mt-2 text-sm" aria-hidden>{elapsed} s</p>
           </div>
         )}
-        {busy === "byok" && <p role="status" className="text-soft">Our stylist is writing…</p>}
+        {busy === "byok" && <p role="status" className="text-soft">Your note is being written…</p>}
         {!busy && result && (
           <article>
             <p className="text-sm text-soft" data-testid="styling-source">{sourceLabel[result.source]}</p>
@@ -174,7 +174,7 @@ export function StylingPanel({ items }: { items: string[] }) {
           </article>
         )}
         {!busy && !result && (
-          <p className="text-soft">Your note will appear here, written for your bracelets and your occasion.</p>
+          <p className="text-soft">Your note will appear here, for your bracelets and your occasion.</p>
         )}
       </div>
     </section>

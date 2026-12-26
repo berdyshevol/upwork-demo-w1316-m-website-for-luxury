@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { describeSelection, MAX_STACK, parseRef, sanitizeStack } from "@/lib/catalog";
+import { describeSelection, MAX_STACK, needsLetter, parseRef, sanitizeStack } from "@/lib/catalog";
 import { cleanWrist } from "@/lib/wrist";
 import {
   cleanCart, cleanGift, COOKIES, decodeCart, decodeGift, decodeStack, decodeWishlist, encode, encodeCart, encodeOrder, MAX_AGE,
@@ -10,7 +10,7 @@ import {
 interface Shop extends ShopState {
   /** Adds pieces to the bag at once and says so, then opens it: straight away, or once `after`
    *  (an animation) is over. `quiet` leaves it closed, for a page where several pieces are picked
-   *  in a row. Returns how many could be added. */
+   *  in a row. A piece whose letter nobody has chosen is not added. Returns how many could be. */
   addToCart: (refs: string[], how?: { after?: () => Promise<void>; quiet?: boolean }) => number;
   /** What was put in since the bag was last closed, newest first: it leads the open bag. */
   added: string[];
@@ -100,7 +100,7 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
     return {
       setStack,
       addToCart(refs, { after, quiet } = {}) {
-        const ok = refs.filter((r) => parseRef(r)?.available);
+        const ok = refs.filter((r) => { const item = parseRef(r); return item?.available && !needsLetter(item); });
         if (!ok.length) return 0;
         setCart([...saved.cart(), ...ok.map((ref) => ({ ref, qty: 1 }))]);
         announce(ok.length === 1 ? `${parseRef(ok[0])!.product.name} added to your bag` : `${ok.length} pieces added to your bag`);

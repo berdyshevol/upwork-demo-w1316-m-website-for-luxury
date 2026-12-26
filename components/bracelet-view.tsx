@@ -60,9 +60,7 @@ export function BraceletView({ product: p, initial, asked, askedLetter }: { prod
 
   /** The variant goes into the address, to share and to survive a reload. A chosen letter is always named: an A is a choice too. */
   const show = (next: Selection, w: number, named = lettered) => {
-    const url = new URL(productHref(p, inSize(p, next, w)), location.origin);
-    if (p.options.initial && named) url.searchParams.set("initial", next.initial!);
-    window.history.replaceState(null, "", url.pathname + url.search);
+    window.history.replaceState(null, "", productHref(p, inSize(p, { ...next, initial: named ? next.initial : undefined }, w)));
   };
   const measure = (w: number) => { setHere(w); setWrist(w); setNote(""); show(chosen, w); };
   const choose = (next: Selection, named?: boolean) => { setChosen(next); setNote(""); show(next, wrist, named); };

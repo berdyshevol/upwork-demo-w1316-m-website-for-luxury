@@ -31,6 +31,8 @@ vec3 tone(vec3 c){c*=.92;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clam
 
 /** Per bead: centre and radius, the four neighbours, colour and kind, cord direction, packed neighbour colours. */
 export const FLOATS = 32;
+/** Letters side by side in the engraving texture: one for every strand the stage can hold, and one spare. */
+export const CELLS = 8;
 const IN = `layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 iC;layout(location=3) in vec4 iA;layout(location=4) in vec4 iB;layout(location=5) in vec4 iL;layout(location=6) in vec4 iR;layout(location=7) in vec4 iM;layout(location=8) in vec4 iG;layout(location=9) in vec4 iK;
 uniform mat4 uVP;out vec3 vP,vN;flat out vec4 vC,vA,vB,vL,vR,vM,vG,vK;`;
 const PASS = `vC=iC;vA=iA;vB=iB;vL=iL;vR=iR;vM=iM;vG=iG;vK=iK;gl_Position=uVP*vec4(vP,1.);}`;
@@ -55,7 +57,7 @@ in vec3 vP,vN;flat in vec4 vC,vA,vB,vL,vR,vM,vG,vK;uniform vec2 uB;uniform sampl
 float hash(vec3 p){p=fract(p*.3183+.1)*17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f*=f*(3.-2.*f);vec2 e=vec2(0,1);return mix(mix(mix(hash(i),hash(i+e.yxx),f.x),mix(hash(i+e.xyx),hash(i+e.yyx),f.x),f.y),mix(mix(hash(i+e.xxy),hash(i+e.yxy),f.x),mix(hash(i+e.xyy),hash(i+e.yyy),f.x),f.y),f.z);}
 vec3 unpack(float p){p=abs(p);vec3 c=vec3(floor(p/65536.),mod(floor(p/256.),256.),mod(p,256.))/255.;return c*c;}
-void main(){
+${opts.disc ? `float cut(vec2 t){return texture(uInk,vec2((clamp(t.x,.02,.98)+floor(fract(vM.w)*${CELLS}.))/${CELLS}.,t.y)).r;}\n` : ""}void main(){
   vec3 N=normalize(vN),P=vP,V=normalize(uCam-vP);float kind=floor(vM.w),seed=fract(vM.w)*60.;vec3 base=vM.rgb,G=vG.xyz;
 #ifndef DISC
   P=vC.xyz+N*vC.w;
@@ -64,7 +66,7 @@ void main(){
   float ink=0.;
 #ifdef DISC
   vec3 w=(P-vC.xyz)/vC.w;if(kind<.5){vec2 uv=vec2(dot(w,X),dot(w,U));N=normalize(N+(X*uv.x+U*uv.y)*.16);
-    if(q.x>.7){vec2 t=uv*vec2(.62,.62)+.5;float e=.012;ink=texture(uInk,t).r;N=normalize(N+(X*(texture(uInk,t-vec2(e,0)).r-texture(uInk,t+vec2(e,0)).r)+U*(texture(uInk,t-vec2(0,e)).r-texture(uInk,t+vec2(0,e)).r))*-.55);}}
+    if(q.x>.7){vec2 t=uv*vec2(.62,.62)+.5;float e=.012;ink=cut(t);N=normalize(N+(X*(cut(t-vec2(e,0))-cut(t+vec2(e,0)))+U*(cut(t-vec2(0,e))-cut(t+vec2(0,e))))*-.55);}}
 #endif
 ${opts.up?.bead ?? ""}
   if(kind==1.)N=normalize(N+.05*(vec3(noise(q*2.3+seed),noise(q*2.3+seed+9.),noise(q*2.3+seed+19.))-.5));

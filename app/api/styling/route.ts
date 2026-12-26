@@ -1,21 +1,17 @@
 import { NextResponse } from "next/server";
 import { sanitizeStack } from "@/lib/catalog";
+import { sharedWriter } from "@/lib/shared-writer";
 import { buildPrompt, cleanOccasion } from "@/lib/styling";
 
 export const dynamic = "force-dynamic";
 
-function sharedBase(): string | null {
-  const v = process.env.DEMO_LLM_URL;
-  return v && /^https?:\/\//.test(v) ? v.replace(/\/+$/, "") : null;
-}
-
-/** GET            -> { shared: boolean }  (is the author's shared fallback configured?)
+/** GET            -> { shared: boolean }  (can this deployment write notes live?)
  *  GET ?id=<n>    -> one poll of a queued job: { status, response?, error? } */
 export async function GET(req: Request) {
-  const base = sharedBase();
+  const base = sharedWriter();
   const id = new URL(req.url).searchParams.get("id");
   if (id === null) return NextResponse.json({ shared: !!base });
-  if (!base) return NextResponse.json({ status: "error", error: "Shared fallback is off." });
+  if (!base) return NextResponse.json({ status: "error", error: "Live notes are off." });
   if (!/^\d{1,12}$/.test(id)) return NextResponse.json({ status: "error", error: "Bad job id." }, { status: 400 });
   try {
     const res = await fetch(`${base}/${id}`, { cache: "no-store" });
@@ -27,7 +23,7 @@ export async function GET(req: Request) {
     if (job.status === "done" && typeof job.response === "string" && job.response.trim()) {
       return NextResponse.json({ status: "done", response: job.response.trim() });
     }
-    return NextResponse.json({ status: "error", error: job.error || "The shared key could not answer." });
+    return NextResponse.json({ status: "error", error: job.error || "The live writer could not answer." });
   } catch {
     return NextResponse.json({ status: "error", error: "Could not reach the shared endpoint." });
   }
@@ -35,7 +31,7 @@ export async function GET(req: Request) {
 
 /** POST { slugs, occasion } -> { mode: 'off' } | { mode: 'queued', id } | { mode: 'rate-limited' } | { mode: 'error' } */
 export async function POST(req: Request) {
-  const base = sharedBase();
+  const base = sharedWriter();
   if (!base) return NextResponse.json({ mode: "off" });
   let body: { slugs?: unknown; occasion?: unknown } = {};
   try {

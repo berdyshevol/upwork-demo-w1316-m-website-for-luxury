@@ -283,3 +283,41 @@ test("phone: price and options come early, and the buy bar follows", async ({ pa
   await page.getByRole("button", { name: "Add Aurelia to bag" }).click();
   await expect(drawer(page).getByTestId("cart-line")).toHaveCount(1);
 });
+
+test("search says the price the cards and the product page say, with and without a wrist", async ({ page, baseURL }) => {
+  const priceIn = async (name: string) => (await page.getByTestId("search-hit").filter({ has: page.getByText(name, { exact: true }) }).getByTestId("search-price").innerText()).trim();
+  for (const wrist of ["", "54"]) {
+    if (wrist) await page.context().addCookies([{ name: "eleve-wrist", value: wrist, url: baseURL! }]);
+    for (const name of ["Marisol", "Luna Moonstone", "Aurelia", "Cordelia Initial", "Marisol Choker"]) {
+      await page.goto(`/shop?q=${encodeURIComponent(name)}`);
+      const card = page.getByTestId("product-card").filter({ has: page.getByRole("heading", { name, exact: true }) });
+      const said = (await card.getByTestId("product-price").locator("xpath=..").innerText()).trim();
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("button", { name: "Search", exact: true }).click();
+      await page.getByLabel("Search jewelry").fill(name);
+      expect(await priceIn(name), `${name}, wrist ${wrist || "unknown"}`).toBe(said);
+    }
+  }
+  await page.getByLabel("Search jewelry").fill("marisol");
+  expect(await priceIn("Marisol")).toBe("$92");
+  await page.getByLabel("Search jewelry").fill("luna");
+  await expect(page.getByTestId("search-hit")).toContainText("Not made in Extended");
+  await page.getByLabel("Search jewelry").fill("marisol");
+  await page.getByTestId("search-hit").first().click();
+  await expect(page.getByTestId("product-price").first()).toHaveText("$92");
+});
+
+test("every link that can be reached has a name, and a single piece is one stop, not two", async ({ page }) => {
+  for (const path of ["/", "/shop", "/shop/bracelets", "/shop/earrings", "/shop/rings", "/product/aurelia", "/stack?items=aurelia", "/stacks", "/stacks/after-dark", "/gifts", "/gifts/her-letter", "/about", "/size-guide"]) {
+    await page.goto(path);
+    const bare = await page.evaluate(() => [...document.querySelectorAll<HTMLAnchorElement>("a[href]")]
+      .filter((a) => !a.closest('[aria-hidden="true"]') && !(a.getAttribute("aria-label") || a.textContent?.trim() || [...a.querySelectorAll("img")].some((i) => i.alt) || a.querySelector("[aria-label]")))
+      .map((a) => a.outerHTML.slice(0, 120)));
+    expect(bare, path).toEqual([]);
+  }
+  await page.goto("/shop/rings");
+  const card = page.getByTestId("product-card").first();
+  await expect(card.getByRole("link")).toHaveCount(1);
+  await expect(card.getByRole("link")).toHaveAccessibleName(/^Filament Ring/);
+  expect(await card.locator("a").evaluateAll((all) => all.filter((a) => (a as HTMLElement).tabIndex >= 0).length)).toBe(1);
+});

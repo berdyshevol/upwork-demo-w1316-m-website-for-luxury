@@ -58,15 +58,17 @@ export function decodeCart(raw: string | undefined): CartLine[] {
   }));
 }
 
-/** Known, available pieces only; one line per variant; sensible quantities. */
+/** Known, available pieces only; one line per variant; sensible quantities. Everything in a bag has its
+ *  letter: bags saved before letters were always named hold a chosen A without saying so. */
 export function cleanCart(lines: CartLine[]): CartLine[] {
   const out = new Map<string, number>();
-  for (const { ref, qty } of lines) {
-    const item = parseRef(ref);
+  for (const { ref: raw, qty } of lines) {
+    const item = parseRef(raw);
     const n = Math.floor(qty);
     if (!item?.available || !(n > 0)) continue;
-    if (!out.has(item.ref) && out.size >= MAX_LINES) continue;
-    out.set(item.ref, Math.min(MAX_QTY, (out.get(item.ref) ?? 0) + n));
+    const ref = makeRef(item.product, completeSelection(item.product, item.sel));
+    if (!out.has(ref) && out.size >= MAX_LINES) continue;
+    out.set(ref, Math.min(MAX_QTY, (out.get(ref) ?? 0) + n));
   }
   return [...out].map(([ref, qty]) => ({ ref, qty }));
 }

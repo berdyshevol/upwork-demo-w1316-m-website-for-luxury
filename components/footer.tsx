@@ -5,7 +5,7 @@ import { WristLine } from "./wrist-line";
 
 const LINKS = [
   { title: "Shop", links: [["/shop", "All jewelry"], ...CATEGORY_IDS.map((id) => [`/shop/${id}`, CATEGORIES[id].label]), ["/stacks", "Ready-made stacks"], ["/stack", "Build a stack"], ["/gifts", "Gifts"]] },
-  { title: "Help", links: [["/size-guide", "Size guide"], ["/care", "Materials and care"], ["/shipping", "Shipping and returns"], ["/faq", "Questions"], ["/contact", "Contact"], ["/about", "About"], ["/wishlist", "Wishlist"], ["/settings", "AI settings"]] },
+  { title: "Help", links: [["/size-guide", "Size guide"], ["/care", "Materials and care"], ["/shipping", "Shipping and returns"], ["/faq", "Questions"], ["/contact", "Contact"], ["/about", "About"], ["/wishlist", "Wishlist"]] },
 ];
 
 export function Footer() {

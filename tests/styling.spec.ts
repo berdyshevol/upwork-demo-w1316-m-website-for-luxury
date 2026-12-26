@@ -12,26 +12,26 @@ test("AC3 styling note is tailored with a key, and seeded (never blank) without 
   );
   await page.goto("/stack");
   await page.getByLabel("Occasion or vibe").fill("a summer wedding");
-  await page.getByRole("button", { name: "Write my styling note" }).click();
+  await page.getByRole("button", { name: "Show my styling note" }).click();
   const note = page.getByTestId("styling-note");
   await expect(note).toBeVisible();
   await expect(note).toContainText("a summer wedding");
   await expect(note).toContainText("Aurelia");
-  await expect(page.getByTestId("styling-source")).toContainText("Your key");
+  await expect(page.getByTestId("styling-source")).toContainText("Written live");
 
-  // --- Key removed -> seeded copy plus BYOK hint, never an error or blank
+  // --- Key removed -> a prepared note that says so, never an error or blank
   await page.goto("/settings");
   await page.getByRole("button", { name: "Clear key" }).click();
   expect(await page.evaluate(() => localStorage.getItem("byok"))).toBeNull();
   await page.goto("/stack");
-  await expect(page.getByText("Choose a provider and paste your API key in Settings to enable live AI.")).toBeVisible();
+  await expect(page.getByTestId("note-kind")).toContainText("prepared notes");
   await page.getByLabel("Occasion or vibe").fill("a summer wedding");
-  await page.getByRole("button", { name: "Write my styling note" }).click();
+  await page.getByRole("button", { name: "Show my styling note" }).click();
   await expect(note).toBeVisible();
   const text = (await note.innerText()).trim();
   expect(text.length).toBeGreaterThan(80);
   expect(text.toLowerCase()).not.toContain("error");
-  await expect(page.getByTestId("styling-source")).toContainText("Atelier");
+  await expect(page.getByTestId("styling-source")).toHaveText("Prepared note");
 });
 
 test("edge: a failing live key falls back to seeded copy instead of an error", async ({ page }) => {
@@ -42,11 +42,11 @@ test("edge: a failing live key falls back to seeded copy instead of an error", a
   await page.reload();
   await page.getByRole("button", { name: "Use: Evening out" }).click();
   await expect(page.getByLabel("Occasion or vibe")).toHaveValue("an evening out");
-  await page.getByRole("button", { name: "Write my styling note" }).click();
+  await page.getByRole("button", { name: "Show my styling note" }).click();
   const note = page.getByTestId("styling-note");
   await expect(note).toBeVisible();
   expect((await note.innerText()).trim().length).toBeGreaterThan(80);
-  await expect(page.getByTestId("styling-source")).toContainText("Atelier");
+  await expect(page.getByTestId("styling-source")).toHaveText("Prepared note");
 });
 
 test("settings: provider switch updates key label and models; save and clear localStorage.byok", async ({ page }) => {
@@ -67,4 +67,17 @@ test("settings: provider switch updates key label and models; save and clear loc
   expect(saved).toEqual({ provider: "anthropic", apiKey: "sk-ant-test-123", model: "claude-haiku-4-5" });
   await page.getByRole("button", { name: "Clear key" }).click();
   expect(await page.evaluate(() => localStorage.getItem("byok"))).toBeNull();
+});
+
+test("shoppers never read about keys, and the owner's page says what this deployment really does", async ({ page }) => {
+  await page.goto("/stack?items=aurelia,marisol");
+  await expect(page.getByTestId("note-kind")).toBeVisible();
+  await page.getByRole("button", { name: "Show my styling note" }).click();
+  await expect(page.getByTestId("styling-source")).toHaveText("Prepared note");
+  const words = await page.locator("body").innerText();
+  expect(words).not.toMatch(/API key|provider|shared key|AI settings|our stylist/i);
+  await expect(page.locator('a[href="/settings"]')).toHaveCount(0);
+  await page.goto("/settings");
+  await expect(page.getByTestId("writer")).toContainText("On this site the notes are prepared");
+  await expect(page.getByRole("main")).not.toContainText("shared key");
 });

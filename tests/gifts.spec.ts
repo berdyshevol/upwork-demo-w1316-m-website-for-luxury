@@ -239,7 +239,7 @@ test("Her Letter: no letter and no size is guessed, and the ready button says th
   await expect(main.getByRole("button", { name: "Choose a size" })).toBeDisabled();
   await page.getByLabel("Bracelet size").selectOption("extended");
   await main.getByRole("button", { name: "Add both to bag, $174" }).click();
-  expect(await cookie(page, "eleve-cart")).toBe("cordelia-initial~extended,aurelia-hoops");
+  expect(await cookie(page, "eleve-cart")).toBe("cordelia-initial~A~extended,aurelia-hoops");
   expect((await gift(page))?.wrap).toBe(true);
 });
 

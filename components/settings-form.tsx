@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { clearByok, loadByok, PROVIDERS, saveByok, type ProviderId } from "@/lib/llm";
 import { Button } from "@/components/ui/button";
 
-export function SettingsForm() {
+export function SettingsForm({ live }: { /** This deployment writes notes live without a key of one's own. */ live: boolean }) {
   const [provider, setProvider] = useState<ProviderId>("anthropic");
   const [apiKey, setApiKey] = useState("");
   const [model, setModel] = useState(PROVIDERS[0].models[0]);
@@ -32,7 +32,7 @@ export function SettingsForm() {
           return;
         }
         saveByok({ provider, apiKey: apiKey.trim(), model });
-        setStatus("Saved in this browser only. Styling notes now use your key.");
+        setStatus("Saved in this browser only. Styling notes here are now written live with this key.");
       }}
     >
       <div>
@@ -82,7 +82,7 @@ export function SettingsForm() {
           onClick={() => {
             clearByok();
             setApiKey("");
-            setStatus("Key cleared. Styling notes fall back to the shared key or atelier notes.");
+            setStatus(live ? "Key cleared. Notes are written by this site's own live writer again." : "Key cleared. The site shows prepared notes again.");
           }}
         >
           Clear key

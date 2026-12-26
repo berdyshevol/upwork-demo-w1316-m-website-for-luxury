@@ -39,7 +39,8 @@ export function ShopCard({ p, view, asked, gift, size = "third", eager, first, s
 
   return (
     <article data-testid="product-card" className={cn("flex h-full flex-col", lead && "lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-12")}>
-      <Link href={href} className={cn("group block", lead && "lg:col-span-7")}>
+      {/* Side by side the words are a link of their own, so the picture is only a larger target for the pointer. */}
+      <Link href={href} className={cn("group block", lead && "lg:col-span-7")} {...(lead && { "aria-hidden": true, tabIndex: -1 })}>
         <div data-testid="product-image" className={cn(o.soldOut && "opacity-60")}>
           <TurnPicture slug={p.slug} shot={shotOf(p, sel, size)} sizes={SIZES[size]} shown={shown} together={!mine} eager={eager} first={first} />
         </div>

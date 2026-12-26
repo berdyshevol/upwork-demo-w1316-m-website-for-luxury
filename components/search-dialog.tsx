@@ -2,14 +2,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { formatPrice, materialOf, priceRange, PRODUCTS, productHref } from "@/lib/catalog";
-import { searchProducts } from "@/lib/filters";
+import { formatPrice, materialOf, PRODUCTS, productHref } from "@/lib/catalog";
+import { offerIn, searchProducts } from "@/lib/filters";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ProductPicture } from "./picture";
+import { useShop } from "./shop-provider";
 
 const IDEAS = ["Pearl", "Lapis", "Silver", "Initial", "Necklace"];
 
+/** Every result says what its card would say: the same price, for the same wrist. */
 export function SearchDialog({ className }: { className?: string }) {
+  const { wrist } = useShop();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const router = useRouter();
@@ -36,12 +39,12 @@ export function SearchDialog({ className }: { className?: string }) {
           ) : hits.length ? (
             <>
               <ul className="divide-y divide-line">
-                {hits.slice(0, 5).map((p) => (
+                {hits.slice(0, 5).map((p) => ({ p, o: offerIn(p, { metals: [], wrist }) })).map(({ p, o }) => (
                   <li key={p.slug}>
                     <Link data-testid="search-hit" href={productHref(p)} onClick={() => setOpen(false)} className="flex items-center gap-4 py-3 hover:bg-page">
                       <ProductPicture product={p} decorative sizes="72px" className="w-[4.5rem] shrink-0" />
-                      <span className="min-w-0 flex-1"><span className="block font-serif text-name">{p.name}</span><span className="block text-sm text-soft">{materialOf(p)}</span></span>
-                      <span className="text-sm">{p.soldOut === true ? "Sold out" : `from ${formatPrice(priceRange(p).min)}`}</span>
+                      <span className="min-w-0 flex-1"><span className="block font-serif text-name">{p.name}</span><span className="block text-sm text-soft">{materialOf(p)}</span>{o.odd && <span className="block text-sm">{o.size}</span>}</span>
+                      <span data-testid="search-price" className="text-sm">{o.soldOut ? "Sold out" : `${o.from ? "from " : ""}${formatPrice(o.price)}`}</span>
                     </Link>
                   </li>
                 ))}
