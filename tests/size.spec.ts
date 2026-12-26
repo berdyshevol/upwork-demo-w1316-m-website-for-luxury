@@ -5,7 +5,7 @@ import { BEADS } from "../lib/beads";
 import { BUNDLES } from "../lib/bundles";
 import { getProduct, isAvailable, makeRef, optionsOf, priceOf, PRODUCTS, STACKABLE } from "../lib/catalog";
 import { LOOKS } from "../components/mandrel/looks";
-import { cardSrcSet, detailSrc, setSrcSet, stagePicture, stageSrcSet } from "../lib/renders";
+import { bigSetSrcSet, cardSrcSet, detailSrc, LINES, lineSrcSet, LOOSE_STRANDS, MENU_LINES, pictureId, setSrcSet, stagePicture, stageSrcSet } from "../lib/renders";
 import { beadCount, cleanWrist, fitFor, sizeOfWrist, startWrist, WRIST } from "../lib/wrist";
 import { sizeForWrist } from "../lib/options";
 
@@ -88,9 +88,9 @@ test("Aurelia from 6 to 7 in: size, bead count, price and the bag all move toget
 
 test("the wrist is remembered: reload, other bracelets, quick add, size guide", async ({ page }) => {
   await page.goto("/product/aurelia");
-  await expect(page.getByText("Your wrist")).toHaveCount(0); // nobody has said so yet
+  await expect(page.getByRole("main").getByText("Your wrist")).toHaveCount(0); // nobody has said so yet
   await slide(page, 53);
-  await expect(page.getByText("Your wrist")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Your wrist")).toBeVisible();
   await page.goto("/product/solenne");
   await expect(reading(page)).toContainText("6⅝ in wrist: Extended");
   await expect(page.getByTestId("wrist")).toHaveAttribute("aria-valuetext", "6 5/8 inches, size Extended");
@@ -201,9 +201,12 @@ test("every bead has a material, and every picture the shop can ask for is commi
         if (p.category === "bracelets") { add(stageSrcSet(stagePicture(p, sel), "phone")); add(stageSrcSet(stagePicture(p, sel), "desk")); }
         else files.add(detailSrc(p, sel));
       }
-  for (const b of BUNDLES) add(setSrcSet(b.slug));
+  for (const b of BUNDLES) add(b.kind === "stack" ? bigSetSrcSet(b.slug) : setSrcSet(b.slug));
+  for (const slug of LOOSE_STRANDS) for (const view of ["desk", "phone"] as const) { expect(LINES[view].widths).toHaveLength(2); add(lineSrcSet(pictureId(getProduct(slug)!), view)); }
+  for (const id of Object.values(MENU_LINES)) add(lineSrcSet(id, "crop"));
   for (const id of ["home-5", "home-6", "bare"]) { add(stageSrcSet({ id }, "phone")); add(stageSrcSet({ id }, "desk")); }
   const missing = [...files].filter((f) => !fs.existsSync(path.join(__dirname, "../public", f)));
   expect(missing).toEqual([]);
   for (const f of files) if (f.includes("/stage/") && f.includes("-phone-")) expect(fs.statSync(path.join(__dirname, "../public", f)).size, f).toBeLessThan(90_000);
+  for (const f of files) if (f.includes("/line/") && f.includes("-phone-")) expect(fs.statSync(path.join(__dirname, "../public", f)).size, f).toBeLessThanOrEqual(45 * 1024);
 });

@@ -80,12 +80,12 @@ export function BraceletView({ product: p, initial, asked }: { product: Product;
   return (
     <>
       <section aria-label={p.name} className="relative">
-        <div className={cn("flex items-start justify-between gap-4 px-gutter pb-3 pt-4 transition-opacity duration-100 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:z-10 lg:mx-auto lg:max-w-shop lg:justify-start lg:pt-[min(5vh,3rem)]", near && "lg:opacity-0")}>
+        <div className={cn("flex items-start justify-between gap-4 px-gutter pb-3 pt-4 transition-opacity duration-100 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:z-10 lg:mx-auto lg:max-w-shop lg:justify-start lg:pt-6 xl:pt-[min(5vh,3rem)]", near && "lg:opacity-0")}>
           <div>
-            <h1 data-testid="name">{p.name}</h1>
-            <p data-testid="product-material" className="mt-1 text-soft lg:mt-4 lg:text-lg">{materialOf(p, sel)}</p>
+            <h1 data-testid="name" className="lg:text-[clamp(3.5rem,6.4vw,5.75rem)]">{p.name}</h1>
+            <p data-testid="product-material" className="mt-1 text-soft xl:mt-4 xl:text-lg">{materialOf(p, sel)}</p>
           </div>
-          <WishButton slug={p.slug} name={p.name} className="-mr-3 shrink-0 lg:pointer-events-auto lg:mt-3" />
+          <WishButton slug={p.slug} name={p.name} className="-mr-3 shrink-0 lg:pointer-events-auto lg:mt-2 xl:mt-3" />
         </div>
         <Stage
           picture={stagePicture(p, sel)} alt={`${p.name}, ${materialOf(p, sel)}, on a lacquered sizing mandrel at 6 inches`}

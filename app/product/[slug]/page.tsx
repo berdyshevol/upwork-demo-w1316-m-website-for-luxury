@@ -23,7 +23,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         ? <BraceletView key={makeRef(p, sel)} product={p} initial={sel} asked={typeof query.size === "string" ? query.size : undefined} />
         : <ProductView key={makeRef(p, sel)} product={p} initial={sel} />}
       <section className="mx-auto max-w-shop px-gutter pb-8 pt-16">
-        <h2>{p.category === "bracelets" ? "Stacks well with" : "Worn together"}</h2>
+        <h2 className="text-section">{p.category === "bracelets" ? "Stacks well with" : "Worn together"}</h2>
         <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-8 lg:grid-cols-4">
           {pairs.map((x) => <ProductCard key={x.slug} p={x} related finish={sel.finish} />)}
         </div>

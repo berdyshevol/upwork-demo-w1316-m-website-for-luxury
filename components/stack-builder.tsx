@@ -118,8 +118,7 @@ export function StackBuilder({ shared }: { shared: string[] | null }) {
     <>
       <section aria-label="Your stack" className="relative">
         <div className="px-gutter pb-3 pt-4 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:z-10 lg:mx-auto lg:max-w-shop lg:pt-[min(5vh,3rem)]">
-          <h1 className="lg:text-[clamp(3.5rem,5vw,5.25rem)]">Build <br className="hidden lg:block" />your stack</h1>
-          <p className="mt-4 hidden max-w-[36ch] text-lg text-soft lg:block">Add bracelets in the order you would wear them. Three to five usually feels right.</p>
+          <h1 className="lg:text-[clamp(3rem,5vw,5.25rem)]">Build <br className="hidden lg:block" />a stack</h1>
         </div>
         <Stage
           picture={{ id: "bare" }} fromBare alt={list.length ? `${list.map((i) => i.product.name).join(", ")} on a lacquered sizing mandrel` : "A lacquered sizing mandrel with an inlaid inch scale"}
@@ -142,7 +141,7 @@ export function StackBuilder({ shared }: { shared: string[] | null }) {
           <WristSlider value={wrist} onChange={measure} label={measured ? "Your wrist" : "Wrist"} />
           <div className="pt-3 lg:pt-0"><Button size="lg" className="w-full lg:min-w-64" disabled={!ok} onClick={() => addToCart(items, () => stage.current?.leave() ?? Promise.resolve())}>{label}</Button></div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-8 gap-y-1 lg:mt-4"><DrawnNote still={mode === "still"} showing="each piece on its own" /><OutsideRange /></div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-1 text-pretty text-sm text-soft lg:mt-4 [&>:last-child]:lg:ml-auto"><p>Add bracelets in the order you would wear them. Three to five usually feels right.</p><DrawnNote still={mode === "still"} showing="each piece on its own" /><OutsideRange /></div>
 
         <div className="mt-3 min-h-11">
           {undo ? (
@@ -167,7 +166,7 @@ export function StackBuilder({ shared }: { shared: string[] | null }) {
           </div>
         )}
 
-        <h2 className="mt-8">Add from the collection</h2>
+        <h2 className="mt-8 text-section">Add from the collection</h2>
         <ul className="-mx-gutter mt-4 flex snap-x gap-1 overflow-x-auto px-gutter pb-2 lg:mx-0 lg:grid lg:grid-cols-7 lg:gap-x-4 lg:gap-y-6 lg:overflow-visible lg:px-0">
           {STACKABLE.map((p) => {
             const f = fitFor(p, wrist), sel = inSize(p, {}, wrist);

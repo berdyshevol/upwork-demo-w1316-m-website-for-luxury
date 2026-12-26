@@ -172,9 +172,12 @@ export async function mount(canvas: HTMLCanvasElement, first: LiveState, opts: L
   }
 
   let live = false;
+  // A long scroll must not carry the lamp behind the strand: pearls turn grey there.
+  const touch = matchMedia("(hover: none)").matches;
+  const follow = () => { if (touch && !calm && visible) { lightTo = REST + Math.max(-0.5, Math.min(0.5, scrollY / 620)); wake(); } };
   const tasks = new AbortController(), listen = { signal: tasks.signal };
   const watchSize = new ResizeObserver(resize);
-  const watchScreen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); }, { rootMargin: "40px" });
+  const watchScreen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { follow(); wake(); } }, { rootMargin: "40px" });
 
   function stop() {
     if (stopped) return;
@@ -219,11 +222,7 @@ export async function mount(canvas: HTMLCanvasElement, first: LiveState, opts: L
   wide.addEventListener("change", draw, listen);
 
   // Light follows the pointer, or the scroll on a touch screen.
-  const touch = matchMedia("(hover: none)").matches;
-  if (touch && !calm) {
-    const top = scrollY;
-    addEventListener("scroll", () => { if (visible) { lightTo = REST + (scrollY - top) / 620; wake(); } }, { ...listen, passive: true });
-  }
+  if (touch && !calm) addEventListener("scroll", follow, { ...listen, passive: true });
 
   // Sideways drag turns the scale under the strand; an upward swipe is left to the page.
   let grip: { id: number; x: number; y: number; t: number; w: number; moved: boolean } | null = null;

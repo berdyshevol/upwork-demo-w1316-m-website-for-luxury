@@ -14,6 +14,9 @@ export const POLICY = {
   ],
 } as const;
 
+/** The two facts worth knowing before buying, in one line. */
+export const SHIPPING_LINE = `Free standard shipping from $${POLICY.freeShippingFrom}, returns within ${POLICY.returnDays} days`;
+
 export type ShippingId = (typeof POLICY.shipping)[number]["id"];
 
 /** Standard delivery is free from the threshold; express is always charged. */

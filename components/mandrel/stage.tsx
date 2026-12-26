@@ -91,7 +91,7 @@ export function Stage({ picture, calmPicture, start = 48, alt, strands, wrist, n
 
   const shown = mode === "still" ? (calmPicture ?? picture) : first;
   return (
-    <div ref={host} data-testid="stage" data-mode={mode} className={cn("stage relative h-[380px] select-none overflow-hidden font-serif lg:h-[max(66vh,37vw,460px)]", mode === "live" && "cursor-grab active:cursor-grabbing", className)}>
+    <div ref={host} data-testid="stage" data-mode={mode} className={cn("stage relative h-[380px] select-none sm:h-[max(380px,min(72vw,62svh))] overflow-hidden font-serif lg:h-[max(460px,min(43vw,calc(100svh-180px)))]", mode === "live" && "cursor-grab active:cursor-grabbing", className)}>
       <picture className={cn("transition-opacity duration-200 motion-reduce:transition-none", mode === "live" && "opacity-0")}>
         {calmPicture && mode === "poster" && <source media="(prefers-reduced-motion: reduce) and (min-width: 1024px)" srcSet={stageSrcSet(calmPicture, "desk")} sizes="100vw" />}
         {calmPicture && mode === "poster" && <source media="(prefers-reduced-motion: reduce)" srcSet={stageSrcSet(calmPicture, "phone")} sizes="100vw" />}

@@ -3,6 +3,7 @@
 //
 //   node scripts/render-stills.mjs            all pictures
 //   node scripts/render-stills.mjs marisol    only those whose name contains "marisol"
+//   node scripts/render-stills.mjs stage/     only one kind: card/, detail/, set/, stage/ or line/
 //
 // The deployment never runs this. `pnpm test` fails if a picture is missing.
 import fs from "node:fs";
@@ -27,7 +28,7 @@ await tab.evaluate((f) => document.fonts.load(`40px ${f}`), FONT);
 const jobs = await tab.evaluate(async () => {
   const { PRODUCTS, optionsOf, makeRef } = await import("/lib/catalog.ts");
   const { BUNDLES } = await import("/lib/bundles.ts");
-  const { pictureId, HOME_STRANDS } = await import("/lib/renders.ts");
+  const { pictureId, HOME_STRANDS, LOOSE_STRANDS, MENU_LINES } = await import("/lib/renders.ts");
   const out = [];
   for (const p of PRODUCTS) {
     const values = (id) => optionsOf(p).find((o) => o.id === id)?.values.map((v) => v.id) ?? [undefined];
@@ -38,11 +39,19 @@ const jobs = await tab.evaluate(async () => {
       else out.push({ kind: "detail", id, refs: [ref] });
     }
   }
-  for (const b of BUNDLES) out.push({ kind: "set", id: b.slug, refs: b.pieces });
+  for (const b of BUNDLES) out.push({ kind: "set", id: b.slug, refs: b.pieces, big: b.kind === "stack" });
   out.push({ kind: "stage", id: "home-5", refs: HOME_STRANDS, wrist: 40 }, { kind: "stage", id: "home-6", refs: HOME_STRANDS, wrist: 48 }, { kind: "stage", id: "bare", refs: [], wrist: 48 });
+  // Loose strands for the home page, and short pieces of four of them for the menu.
+  const loose = LOOSE_STRANDS.map((slug) => PRODUCTS.find((p) => p.slug === slug));
+  for (const p of loose) for (const view of ["desk", "phone"]) out.push({ kind: "line", id: pictureId(p), refs: [makeRef(p)], view });
+  for (const id of Object.values(MENU_LINES)) {
+    const p = PRODUCTS.find((x) => id.startsWith(x.slug)), finish = id.slice(p.slug.length + 1);
+    out.push({ kind: "line", id, refs: [makeRef(p, { finish })], view: "crop" });
+  }
   return out;
 });
 
+const LINES = await tab.evaluate(async () => (await import("/lib/renders.ts")).LINES);
 const draw = (job, view, px) => tab.evaluate(async ([job, view, px, font]) => {
   const S = await import("/scripts/still-scene.ts");
   if (job.kind === "stage") {
@@ -50,6 +59,12 @@ const draw = (job, view, px) => tab.evaluate(async ([job, view, px, font]) => {
     return S.poster(job.refs.map((r, i) => { const { product, sel } = parseRef(r); return strandOf(product, sel, `${i}`); }), view, px, job.wrist, font);
   }
   const { pieceOf } = await import("/lib/renders.ts"), { parseRef } = await import("/lib/catalog.ts");
+  if (job.kind === "line") {
+    const { LINES } = await import("/lib/renders.ts"), { h, w, mm } = LINES[view], piece = pieceOf(job.refs);
+    piece.kind = "line";
+    piece.strands[0].n = Math.ceil((mm * 1.35) / piece.strands[0].pitch);
+    return S.card(piece, px, font, false, { h: Math.round((px * h) / w), mm });
+  }
   // A set may hold earrings too; its picture shows the bracelets.
   const refs = job.kind === "set" ? job.refs.filter((r) => parseRef(r).product.category === "bracelets") : job.refs;
   return S.card(pieceOf(refs), px, font, job.kind === "detail");
@@ -63,16 +78,20 @@ async function save(png, width, name, quality, alphaQuality = 90) { // below 90 
   bytes += size;
   files++;
 }
-for (const job of jobs.filter((j) => j.id.includes(only))) {
+for (const job of jobs.filter((j) => `${j.kind}/${j.id}`.includes(only))) {
   if (job.kind === "stage") {
     for (const [view, widths] of [["phone", [780, 1170]], ["desk", [1440, 2400]]]) {
       const png = await draw(job, view, widths[1] * (view === "phone" ? 2 : 1.6));
       for (const w of job.small ? widths.slice(0, 1) : widths) await save(png, w, `stage/${job.id}-${view}-${w}.webp`, w > 1000 && view === "phone" ? 68 : 76, 75);
     }
+  } else if (job.kind === "line") {
+    const { widths } = LINES[job.view], png = await draw(job, job.view, widths[0] * (job.view === "desk" ? 1.5 : 2));
+    for (const w of widths) await save(png, w, `line/${job.id}-${job.view}-${w}.webp`, 78);
   } else {
     const png = await draw(job, null, 1920);
     if (job.kind === "detail") await save(png, 960, `detail/${job.id}.webp`, 82);
     else for (const w of [360, 480, 960]) await save(png, w, `${job.kind}/${job.id}-${w}.webp`, w === 960 ? 82 : 76);
+    if (job.big) await save(await draw(job, null, 3200), 1600, `set/${job.id}-1600.webp`, 80); // the large one on the home page
   }
 }
 console.log(`${files} pictures, ${(bytes / 1e6).toFixed(1)} MB`);

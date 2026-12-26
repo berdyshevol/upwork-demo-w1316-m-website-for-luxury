@@ -44,8 +44,6 @@ export const PRODUCTS = data as unknown as Product[];
 const BY_SLUG = new Map(PRODUCTS.map((p) => [p.slug, p]));
 export const getProduct = (slug: string): Product | undefined => BY_SLUG.get(slug);
 
-export const FEATURED = ["aurelia", "marisol", "celeste-lapis", "luna-moonstone"];
-
 // --- Options and variants ---------------------------------------------------
 
 /** One chosen value per option the product has, e.g. { finish: "silver", size: "petite" }. */
@@ -142,17 +140,6 @@ export function parseRef(ref: unknown): Item | null {
   }
   const full = completeSelection(product, sel);
   return { ref: makeRef(product, full), product, sel: full, price: priceOf(product, full), available: isAvailable(product, full) };
-}
-
-/** The same piece with other options, ignoring those it does not have. */
-export function withOptions(ref: string, change: Selection): string {
-  const item = parseRef(ref);
-  return item ? makeRef(item.product, { ...item.sel, ...pick(item.product, change) }) : ref;
-}
-function pick(p: Product, change: Selection): Selection {
-  return Object.fromEntries(
-    optionsOf(p).flatMap((o) => (o.values.some((v) => v.id === change[o.id]) ? [[o.id, change[o.id]!]] : [])),
-  );
 }
 
 export function selectionFromParams(p: Product, params: Record<string, string | string[] | undefined>): Selection {

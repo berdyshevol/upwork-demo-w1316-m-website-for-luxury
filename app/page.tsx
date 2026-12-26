@@ -1,52 +1,48 @@
 import Link from "next/link";
-import { CATEGORIES, CATEGORY_IDS, FEATURED, formatPrice, getProduct, PRODUCTS } from "@/lib/catalog";
-import { GIFT_SETS, STACKS, totalOf } from "@/lib/bundles";
+import { CATEGORIES, formatPrice, getProduct } from "@/lib/catalog";
+import { GIFT_SETS, totalOf } from "@/lib/bundles";
 import { homeSeen } from "@/lib/store";
 import { HomeStage } from "@/components/home-stage";
-import { ProductCard } from "@/components/product-card";
-import { BundleCard } from "@/components/bundle-card";
+import { LooseStrands } from "@/components/loose-strands";
+import { StackChooser } from "@/components/stack-chooser";
 import { ProductPicture } from "@/components/picture";
 import { WhenNear } from "@/components/when-near";
 
+// Each picture is as wide as the space its camera sees, so the pieces keep their true relative size:
+// 178 mm for the necklace, 82 for the earrings, 38 for the ring.
+const FAMILY = [
+  { id: "necklaces", slug: "aurelia-necklace", wide: "w-full", sizes: "(min-width: 1024px) 50vw, 60vw" },
+  { id: "earrings", slug: "aurelia-hoops", wide: "w-[46.07%]", sizes: "(min-width: 1024px) 24vw, 30vw" },
+  { id: "rings", slug: "filament-ring", wide: "w-[21.35%]", sizes: "(min-width: 1024px) 11vw, 15vw" },
+] as const;
+
 export default async function Home() {
-  const wide = "mx-auto max-w-shop px-gutter";
-  const row = "mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-8 lg:grid-cols-4";
+  const gifts = formatPrice(Math.min(...GIFT_SETS.map((b) => totalOf(b.pieces))));
   return (
     <>
       <HomeStage seen={await homeSeen()} />
+      <LooseStrands />
+      <StackChooser />
 
-      <section className={`${wide} pt-20 lg:pt-28`}>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-          <h2>Where a stack begins</h2>
-          <Link href="/shop" className="link inline-flex min-h-11 items-center">All {PRODUCTS.length} pieces</Link>
-        </div>
-        <div className={row}>{FEATURED.map((s) => <ProductCard key={s} p={getProduct(s)!} />)}</div>
-      </section>
-
-      <section className={`${wide} pt-20 lg:pt-28`}>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-          <h2>Stacks, already decided</h2>
-          <Link href="/stacks" className="link inline-flex min-h-11 items-center">All stacks</Link>
-        </div>
-        <div className={row}>{STACKS.map((b) => <BundleCard key={b.slug} b={b} far />)}</div>
-      </section>
-
-      <section className={`${wide} grid gap-x-12 gap-y-6 pt-20 lg:grid-cols-12 lg:pt-28`}>
-        <div className="lg:col-span-4">
-          <h2>The same strands, longer and smaller</h2>
-          <p className="mt-3 max-w-[40ch] text-soft">Necklaces, earrings and rings repeat the beads of the bracelets, so everything can be worn together.</p>
-          <p className="mt-6 max-w-[40ch]">Giving it to someone? Gift sets start at {formatPrice(Math.min(...GIFT_SETS.map((b) => totalOf(b.pieces))))}, with a card in your own words. <Link href="/gifts" className="link">See gift ideas</Link></p>
-        </div>
-        <ul className="grid grid-cols-3 gap-4 sm:gap-8 lg:col-span-8">
-          {CATEGORY_IDS.filter((id) => id !== "bracelets").map((id) => (
-            <li key={id}>
-              <Link href={`/shop/${id}`} className="group block">
-                <WhenNear className="aspect-[6/5]"><ProductPicture product={PRODUCTS.find((p) => p.category === id)!} decorative sizes="(min-width: 1024px) 20vw, 30vw" /></WhenNear>
-                <span className="font-serif text-lg group-hover:underline group-hover:decoration-edge group-hover:underline-offset-4 sm:text-name">{CATEGORIES[id].label}</span>
+      <section aria-labelledby="family" className="mx-auto max-w-shop px-gutter pt-section">
+        <h2 id="family" className="text-section">The same strands, longer and smaller</h2>
+        <ul className="mt-6 flex flex-wrap items-end gap-x-[8%] gap-y-8 lg:mt-2 lg:grid lg:grid-cols-[178fr_82fr_38fr] lg:gap-x-12">
+          {FAMILY.map((f) => (
+            <li key={f.id} className={`${f.wide} lg:w-auto`}>
+              <Link href={`/shop/${f.id}`} className="group block">
+                <span data-testid="family-picture" className="block"><WhenNear className="aspect-[6/5]"><ProductPicture product={getProduct(f.slug)!} decorative sizes={f.sizes} /></WhenNear></span>
+                <span className="mt-2 flex min-h-11 items-center font-serif text-[1.75rem] leading-tight underline decoration-transparent decoration-1 underline-offset-4 transition-colors duration-fast group-hover:decoration-ink">{CATEGORIES[f.id].label}</span>
               </Link>
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-label="Gifts" className="mx-auto grid max-w-shop px-gutter pt-section lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <p className="font-serif text-[clamp(1.75rem,1.2rem+1.7vw,2.25rem)] leading-[1.2] tracking-[-0.01em]">Giving it to someone? Gift sets start at {gifts}, with a card in your own words.</p>
+          <Link href="/gifts" className="link mt-3 inline-flex min-h-11 items-center">See gift ideas</Link>
+        </div>
       </section>
     </>
   );

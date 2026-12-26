@@ -65,7 +65,7 @@ export function GiftFields({ idPrefix }: { idPrefix: string }) {
         <div className="mt-2">
           <label htmlFor={`${idPrefix}-note`} className="text-sm">Message on the card (optional)</label>
           <textarea id={`${idPrefix}-note`} rows={3} maxLength={POLICY.noteMax} value={gift.note} onChange={(e) => setGift({ ...gift, note: e.target.value })} className="mt-1 w-full rounded border border-edge bg-raised p-3" />
-          <p className="text-right text-xs text-soft">{POLICY.noteMax - gift.note.length} characters left</p>
+          <p className="text-right text-sm text-soft">{POLICY.noteMax - gift.note.length} characters left</p>
         </div>
       )}
     </div>

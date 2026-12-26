@@ -15,6 +15,16 @@ const widths = (path: string) => CARD_WIDTHS.map((w) => `${path}-${w}.webp ${w}w
 export const cardSrcSet = (p: Product, sel: Selection) => widths(`/renders/card/${pictureId(p, sel)}`);
 export const detailSrc = (p: Product, sel: Selection) => `/renders/detail/${pictureId(p, sel)}.webp`;
 export const setSrcSet = (slug: string) => widths(`/renders/set/${slug}`);
+/** The stacks also have a large picture, for the wide screens of the home page only. */
+export const bigSetSrcSet = (slug: string) => `${setSrcSet(slug)}, /renders/set/${slug}-1600.webp 1600w`;
+
+/** Loose strands, all at one scale: 150 mm across a desktop, 81 mm across a phone. "crop" is a short piece for the menu. */
+export const LOOSE_STRANDS = ["aurelia", "celeste-lapis", "marisol", "luna-moonstone", "noir-onyx"];
+export const LINES = { desk: { w: 2880, h: 320, mm: 150, widths: [2880, 1440] }, phone: { w: 1170, h: 240, mm: 81, widths: [1170, 780] }, crop: { w: 480, h: 144, mm: 40, widths: [480] } } as const;
+export type LineView = keyof typeof LINES;
+export const lineSrcSet = (id: string, view: LineView) => LINES[view].widths.map((w) => `/renders/line/${id}-${view}-${w}.webp ${w}w`).join(", ");
+/** One strand for each material in the shop menu. */
+export const MENU_LINES = { gold: "aurelia-yellow", silver: "aurelia-silver", pearl: "marisol-yellow", stone: "celeste-lapis-yellow" } as const;
 
 /** What the still renderer needs to lay a piece, or a pile of them, on the table. */
 export function pieceOf(refs: string[]): { kind: "bracelets" | "necklaces" | "rings" | "hoops" | "drops"; strands: (StrandSpec & { n: number })[]; metal: BeadId } {

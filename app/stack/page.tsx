@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { parseItemsParam } from "@/lib/catalog";
 import { StackBuilder } from "@/components/stack-builder";
 
-export const metadata: Metadata = { title: "Build your stack" };
+export const metadata: Metadata = { title: "Build a stack" };
 
 type Props = { searchParams: Promise<{ items?: string | string[] }> };
 

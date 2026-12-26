@@ -15,16 +15,16 @@ export default function GiftsPage() {
   return (
     <Page title="Gifts" intro="Wrapping and a card with your own message are part of every gift order. Not sure of the size? A wrist you cannot measure is most safely a Classic.">
       <div className="mt-8 grid gap-8 md:grid-cols-2">
-        <nav aria-label="By budget"><h2>By budget</h2><div className="mt-3 grid grid-cols-2 gap-3">{BUDGETS.map((b) => <Link key={b.href} href={b.href} className={chip}>{b.label}</Link>)}</div></nav>
-        <nav aria-label="By person"><h2>By person</h2><div className="mt-3 grid grid-cols-2 gap-3">{RECIPIENTS.map((r) => <a key={r.id} href={`#${r.id}`} className={chip}>{r.title}</a>)}</div></nav>
+        <nav aria-label="By budget"><h2 className="text-section">By budget</h2><div className="mt-3 grid grid-cols-2 gap-3">{BUDGETS.map((b) => <Link key={b.href} href={b.href} className={chip}>{b.label}</Link>)}</div></nav>
+        <nav aria-label="By person"><h2 className="text-section">By person</h2><div className="mt-3 grid grid-cols-2 gap-3">{RECIPIENTS.map((r) => <a key={r.id} href={`#${r.id}`} className={chip}>{r.title}</a>)}</div></nav>
       </div>
-      <h2 className="mt-16">Gift sets</h2>
+      <h2 className="mt-16 text-section">Gift sets</h2>
       <div className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-3">{GIFT_SETS.map((b) => <BundleCard key={b.slug} b={b} />)}</div>
       {RECIPIENTS.map((r) => (
         <section key={r.id} id={r.id} className="scroll-mt-28 pt-20">
-          <h2>{r.title}</h2>
-          <p className="mt-2 text-soft">{r.line}</p>
-          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-8 lg:grid-cols-4">{r.picks.map((s) => <ProductCard key={s} p={getProduct(s)!} />)}</div>
+          <h2 className="text-section">{r.title}</h2>
+          <p className="mt-1 text-soft">{r.line}</p>
+          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-8 lg:grid-cols-4">{r.picks.map((s) => <ProductCard key={s} p={getProduct(s)!} gift />)}</div>
         </section>
       ))}
     </Page>

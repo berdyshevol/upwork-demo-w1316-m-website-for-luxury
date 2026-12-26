@@ -9,17 +9,17 @@ import type { StrandSpec } from "../lib/strand";
 const PAGE = [0.79, 0.805, 0.79], MAX = 3000, LIGHT = -0.55;
 type V3 = [number, number, number];
 
-export interface Piece { kind: "bracelets" | "necklaces" | "rings" | "hoops" | "drops"; strands: (StrandSpec & { n: number })[]; metal: BeadId }
+export interface Piece { kind: "bracelets" | "necklaces" | "rings" | "hoops" | "drops" | "line"; strands: (StrandSpec & { n: number })[]; metal: BeadId }
 
 const SHADOW_VS = `#version 300 es
 precision highp float;layout(location=0) in vec2 aP;uniform mat4 uVP;out vec3 vP;void main(){vP=vec3(aP.x,0.,aP.y);gl_Position=uVP*vec4(vP,1.);}`;
 // Contact shadow: every bead blocks part of the sky and part of the lamp.
 const SHADOW_FS = `#version 300 es
-precision highp float;precision highp sampler2D;in vec3 vP;uniform sampler2D uAll;uniform int uN;uniform float uR,uLight;out vec4 o;
+precision highp float;precision highp sampler2D;in vec3 vP;uniform sampler2D uAll;uniform int uN;uniform float uR,uLight,uLine;out vec4 o;
 void main(){vec3 K=normalize(vec3(sin(uLight)*.85,.95,cos(uLight)*.85));float sky=1.,lamp=1.,d0=1e9;
 for(int i=0;i<uN;i++){vec4 s=texelFetch(uAll,ivec2(i,0),0);vec3 q=s.xyz-vP;float l2=dot(q,q),l=sqrt(l2);d0=min(d0,l);sky*=1.-.46*clamp(q.y/l,0.,1.)*min(1.,s.w*s.w/l2);
 float b=dot(q,K);if(b>0.){float m=sqrt(max(l2-b*b,0.))/s.w,soft=b/s.w*.32;lamp=min(lamp,mix(.30,1.,smoothstep(.75-soft,1.15+soft,m))+min(.7,soft*.16));}}
-float a=1.-mix(1.,sky,.72)*mix(1.,min(1.,lamp),.34);a*=smoothstep(uR,uR*.55,length(vP.xz));o=vec4(vec3(.012,.030,.026)*a,a);}`;
+float a=1.-mix(1.,sky,.72)*mix(1.,min(1.,lamp),.34);a*=uLine>0.?smoothstep(uLine,uLine*.42,abs(vP.z)):smoothstep(uR,uR*.55,length(vP.xz));o=vec4(vec3(.012,.030,.026)*a,a);}`;
 
 /** Places a piece on the table and says where its middle is. */
 function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<typeof beadList>) {
@@ -83,7 +83,11 @@ function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<
     return;
   }
   const s = piece.strands[0];
-  if (piece.kind === "necklaces") {
+  if (piece.kind === "line") {
+    // Loose on the bench: a straight run with the faint wander a real cord has.
+    const L = s.n * s.pitch;
+    along((t) => { const x = (t - 0.5) * L; return [x, s.r, 0.5 * Math.sin(x * 0.021 + s.r) + 0.18 * Math.sin(x * 0.067 + s.pitch * 2)]; }, s.n, s, 0, 0.99999);
+  } else if (piece.kind === "necklaces") {
     const size = (s.n * s.pitch) / 6.62;
     along((t) => { const a = (t + 0.25) * TAU, x = Math.cos(a), z = Math.sin(a); return [size * x * (1.02 - 0.16 * z) + size * 0.012 * Math.sin(3 * a), s.r, size * 1.12 * z]; }, s.n, s);
   } else if (piece.kind === "hoops") {
@@ -106,7 +110,7 @@ function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<
 }
 
 const table = (mm: number, y: number, near = false): Shot => ({ w: 1, h: 1, mm, target: [0, y, near ? 0 : 0], yaw: 0.16, pitch: near ? 0.5 : 0.62, sx: 0, sy: 0, px: 0.5, py: 0.5 });
-const CARD: Record<Piece["kind"], Shot> = { bracelets: table(76, 1.5), necklaces: table(178, 0), rings: table(38, 1), hoops: { ...table(82, 16), pitch: 0.28 }, drops: { ...table(46, 11.5), pitch: 0.28 } };
+const CARD: Record<Piece["kind"], Shot> = { bracelets: table(76, 1.5), necklaces: table(178, 0), rings: table(38, 1), hoops: { ...table(82, 16), pitch: 0.28 }, drops: { ...table(46, 11.5), pitch: 0.28 }, line: { ...table(150, 2.4), yaw: 0, pitch: 0.95 } };
 
 let shared: Awaited<ReturnType<typeof tableScene>> | null = null;
 async function tableScene(canvas: HTMLCanvasElement, font: string) {
@@ -119,8 +123,11 @@ async function tableScene(canvas: HTMLCanvasElement, font: string) {
   k.buffer(new Float32Array([-400, -400, 400, -400, -400, 400, 400, 400]));
   k.attr(0, 2, 0, 0);
   gl.bindVertexArray(null);
-  return (piece: Piece, px: number, detail: boolean) => {
-    canvas.width = canvas.height = px;
+  /** `strip`: a wide, low picture, this many millimetres across. */
+  return (piece: Piece, px: number, detail: boolean, strip?: { h: number; mm: number }) => {
+    const h = strip?.h ?? px;
+    canvas.width = px;
+    canvas.height = h;
     list.n = small.n = 0;
     lay(piece, list, small);
     engrave(piece.strands.find((s) => s.letter !== undefined)?.letter);
@@ -129,8 +136,10 @@ async function tableScene(canvas: HTMLCanvasElement, font: string) {
     if (piece.kind === "bracelets") shot = { ...shot, target: [0, pile * 0.42, 0], mm: shot.mm + Math.max(0, pile - 12) * 0.55 };
     if (detail) { const s = piece.strands[0], R = (s.n * s.pitch) / (Math.PI * 2);
       shot = { ...table(piece.kind === "bracelets" ? 27 : piece.kind === "rings" ? 15 : piece.kind === "drops" ? 21 : 30, 0, true), target: piece.kind === "necklaces" ? [0, 1.5, R * 1.17] : piece.kind === "hoops" ? [-17, 9, 3] : piece.kind === "drops" ? [-10, 6, 2] : [0, s.letter ? 3 : s.r, R] }; }
-    const { vp, cam } = camera(shot, 1);
-    gl.viewport(0, 0, px, px);
+    if (strip) shot = { ...shot, w: px, h, mm: strip.mm };
+    // The lens is set by the height, so in a wide strip the beads at both ends stay round.
+    const { vp, cam } = camera(shot, px / h, (0.3 * h) / px);
+    gl.viewport(0, 0, px, h);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
@@ -148,6 +157,7 @@ async function tableScene(canvas: HTMLCanvasElement, font: string) {
     gl.uniform1i(shade.u.uN, n);
     gl.uniform1f(shade.u.uLight, LIGHT);
     gl.uniform1f(shade.u.uR, shot.mm * (detail ? 9 : 0.52));
+    gl.uniform1f(shade.u.uLine, strip ? 7.4 : 0); // gone before the edge, so rows never show a band between them
     gl.depthMask(false);
     gl.bindVertexArray(quad);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -171,11 +181,11 @@ const canvas = () => document.body.appendChild(document.createElement("canvas"))
 const png = (c: HTMLCanvasElement) => c.toDataURL("image/png");
 
 /** A product on the pale surface. */
-export async function card(piece: Piece, px: number, font: string, detail = false) {
+export async function card(piece: Piece, px: number, font: string, detail = false, strip?: { h: number; mm: number }) {
   const c = document.querySelector<HTMLCanvasElement>("canvas.table") ?? canvas();
   c.className = "table";
   shared ??= await tableScene(c, font);
-  shared(piece, px, detail);
+  shared(piece, px, detail, strip);
   return png(c);
 }
 

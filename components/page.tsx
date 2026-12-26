@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /** The shared frame of inner pages: a title, an optional intro, then content. */
-export function Page({ title, intro, narrow, children }: { title: string; intro?: React.ReactNode; narrow?: boolean; children?: React.ReactNode }) {
+export function Page({ title, intro, narrow, children }: { title: React.ReactNode; intro?: React.ReactNode; narrow?: boolean; children?: React.ReactNode }) {
   return (
     <section className="mx-auto max-w-shop px-gutter pb-8 pt-8 lg:pt-14">
       <h1 className="max-w-[14ch] lg:text-[4.5rem]">{title}</h1>
