@@ -4,6 +4,8 @@ Live demo: https://upwork-demo-w1316-m-website-for-lux.vercel.app
 
 A working preview of a shop for stackable bracelets that is ready to grow into necklaces, earrings and rings. It does not use a subscription shop platform: the site and its code belong to the owner. "Elevé" is a placeholder brand; products, prices and policies are samples.
 
+Good places to start: [the home page](https://upwork-demo-w1316-m-website-for-lux.vercel.app) and its wrist slider, [the bead tray in the shop](https://upwork-demo-w1316-m-website-for-lux.vercel.app/shop/bracelets), [a bracelet page](https://upwork-demo-w1316-m-website-for-lux.vercel.app/product/aurelia), [the stack builder](https://upwork-demo-w1316-m-website-for-lux.vercel.app/stack) and [a gift](https://upwork-demo-w1316-m-website-for-lux.vercel.app/gifts). No login and no keys are needed.
+
 ## The idea: strung to your wrist
 
 A jeweller sizes a bracelet on a tapered rod called a mandrel. The shop has one: green-black lacquer with an inlaid inch scale, and the real bracelet on it. Slide it to your wrist and beads run up the cord, while size, bead count and price follow. The site remembers the wrist, and from then on every bracelet, card and quick add is in that size.
@@ -29,7 +31,7 @@ A jeweller sizes a bracelet on a tapered rod called a mandrel. The shop has one:
 - **Demo checkout** (`/checkout`): clearly marked. It asks for no address and no card; nothing is charged or sent. Delivery times are worked out from the numbers in `lib/site.ts`, the same ones every other page uses.
 - **Search, wishlist, size guide, care, shipping, questions.**
 
-No login and no keys are needed.
+What it does not do yet: take a payment, send an email or keep orders. Those need the owner's own payment, email and database accounts, and are the next step towards a real shop.
 
 ## Changing the catalogue
 
@@ -84,3 +86,13 @@ pnpm test                                  # desktop and phone width; DEMO_TEST_
 ```
 
 The tests never call a real AI model. To test a production build that is already running, set `DEMO_BASE_URL`; this also measures the frame rate and the size of the live stage. Tests of the live picture skip themselves where there is no graphics chip.
+
+It is a standard Next.js app with no environment variables required, so it runs on any host that runs Node:
+
+```bash
+pnpm build && pnpm start
+```
+
+## Credits
+
+There are no photographs and no third-party images on this site, so there are no photo credits to give: every picture is our own rendering. The fonts are Baskervville and Hanken Grotesk, both under the SIL Open Font License. Details are in [CREDITS.md](CREDITS.md).
