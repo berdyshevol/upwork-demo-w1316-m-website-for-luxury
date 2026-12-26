@@ -15,11 +15,13 @@ interface Shop extends ShopState {
   setQty: (ref: string, qty: number) => void;
   setGift: (gift: Gift) => void;
   setStack: (refs: string[]) => void;
-  /** False when the stack is full. */
-  addToStack: (ref: string) => boolean;
+  /** All of them, or, when they do not all fit, none: then it returns false. */
+  addToStack: (refs: string[]) => boolean;
   toggleWish: (slug: string) => void;
   /** Remembers the wrist, in eighths of an inch. */
   setWrist: (eighths: number) => void;
+  /** Lets every part of the page know the wrist now, before a page opens that starts from it. */
+  settleWrist: () => void;
   /** Saves the demo order in this browser and empties the cart. */
   placeDemoOrder: (order: Order) => void;
   cartOpen: boolean;
@@ -71,8 +73,8 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
     requestAnimationFrame(() => setMessage(m));
   }, []);
 
-  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const actions = useMemo((): Pick<Shop, "setStack" | "addToCart" | "setQty" | "setGift" | "addToStack" | "toggleWish" | "setWrist" | "placeDemoOrder"> => {
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined), pending = useRef<() => void>(undefined);
+  const actions = useMemo((): Pick<Shop, "setStack" | "addToCart" | "setQty" | "setGift" | "addToStack" | "toggleWish" | "setWrist" | "settleWrist" | "placeDemoOrder"> => {
     const setCart = (cart: ShopState["cart"]) => {
       const clean = cleanCart(cart);
       save(COOKIES.cart, encodeCart(clean));
@@ -105,10 +107,10 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
         save(COOKIES.gift, encode(gift));
         setState((s) => ({ ...s, gift }));
       },
-      addToStack(ref: string) {
+      addToStack(refs: string[]) {
         const cur = saved.stack();
-        if (cur.length >= MAX_STACK) return false;
-        setStack([...cur, ref]);
+        if (cur.length + refs.length > MAX_STACK) return false;
+        setStack([...cur, ...refs]);
         return true;
       },
       toggleWish(slug: string) {
@@ -125,8 +127,10 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
         save(COOKIES.wrist, String(wrist));
         // The rest of the page follows once the slider rests, so a drag stays smooth.
         clearTimeout(settle.current);
-        settle.current = setTimeout(() => setState((s) => (s.wrist === wrist ? s : { ...s, wrist })), 160);
+        pending.current = () => { pending.current = undefined; setState((s) => (s.wrist === wrist ? s : { ...s, wrist })); };
+        settle.current = setTimeout(() => pending.current?.(), 160);
       },
+      settleWrist: () => pending.current?.(),
       placeDemoOrder(order: Order) {
         save(COOKIES.order, encodeOrder(order));
         setCart([]);

@@ -17,7 +17,7 @@ const remembered = () => { try { return sessionStorage.getItem(SLOW) === "1"; } 
  * The jeweller's mandrel. The server sends the poster, which is the whole picture on its own;
  * the live version is fetched when the browser is idle and takes over in exactly the same state.
  */
-export function Stage({ picture, calmPicture, start = 48, alt, strands, wrist, near = false, opening = false, fromBare = false, eager = true, onWrist, onTap, onMode, handle, className, children }: {
+export function Stage({ picture, calmPicture, start = 48, alt, strands, wrist, near = false, hold = false, opening = false, fromBare = false, eager = true, onWrist, onTap, onMode, handle, className, children }: {
   picture: StagePicture;
   /** Shown instead for reduced motion and in still mode, when the poster is the start of a move. */
   calmPicture?: StagePicture;
@@ -27,6 +27,8 @@ export function Stage({ picture, calmPicture, start = 48, alt, strands, wrist, n
   strands: StrandSpec[];
   wrist: number;
   near?: boolean;
+  /** Keeps the light where it is while the page scrolls under the picture. */
+  hold?: boolean;
   opening?: boolean;
   /** The poster shows the bare mandrel: the strands are strung on once the live picture is up. */
   fromBare?: boolean;
@@ -41,10 +43,10 @@ export function Stage({ picture, calmPicture, start = 48, alt, strands, wrist, n
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), live = useRef<Live | null>(null);
   const [mode, setMode] = useState<StageMode>("poster");
   const [first] = useState(picture); // the poster stays put under the live picture instead of loading more files
-  const latest = useRef({ strands, wrist, near, onWrist, onTap, onMode });
+  const latest = useRef({ strands, wrist, near, hold, onWrist, onTap, onMode });
   useEffect(() => {
-    latest.current = { strands, wrist, near, onWrist, onTap, onMode };
-    live.current?.set({ strands, wrist, near });
+    latest.current = { strands, wrist, near, hold, onWrist, onTap, onMode };
+    live.current?.set({ strands, wrist, near, hold });
   });
   useEffect(() => latest.current.onMode?.(mode), [mode]);
   useImperativeHandle(handle, () => ({ stretch: (key) => live.current?.stretch(key), leave: () => live.current?.leave() ?? Promise.resolve() }), []);
@@ -59,8 +61,8 @@ export function Stage({ picture, calmPicture, start = 48, alt, strands, wrist, n
       try {
         const { mount } = await import("./live");
         if (off) return;
-        const { strands, wrist, near } = latest.current;
-        const made = await mount(canvas.current!, { strands: fromBare ? [] : strands, wrist, near }, { start: calm && calmPicture ? 48 : start, opening, calm, enter: fromBare ? "string" : "slide" }, {
+        const { strands, wrist, near, hold } = latest.current;
+        const made = await mount(canvas.current!, { strands: fromBare ? [] : strands, wrist, near, hold }, { start: calm && calmPicture ? 48 : start, opening, calm, enter: fromBare ? "string" : "slide" }, {
           ready: () => !off && setMode("live"),
           fail: () => give(true),
           wrist: (w) => latest.current.onWrist(w),
@@ -70,7 +72,7 @@ export function Stage({ picture, calmPicture, start = 48, alt, strands, wrist, n
         if (!made) return give(true);
         live.current = made;
         const now = latest.current;
-        made.set({ strands: now.strands, wrist: now.wrist, near: now.near });
+        made.set({ strands: now.strands, wrist: now.wrist, near: now.near, hold: now.hold });
       } catch {
         give(false); // no connection, or an old browser: the poster already says it all
       }

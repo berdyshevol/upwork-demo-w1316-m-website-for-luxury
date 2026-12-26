@@ -63,6 +63,27 @@ h3 { @apply font-medium; }
 .drawer-bottom { animation: drawer-bottom var(--drawer) cubic-bezier(0.32, 0.72, 0, 1); }
 @media (max-width: 639px) { .sheet { animation: drawer-bottom var(--drawer) cubic-bezier(0.32, 0.72, 0, 1); } }
 
+/* A product page. The picture gets --stage of height; on a phone held upright its lower part, --band, stays under
+   the header while the choices pass beneath it. svh, not vh: the picture must not change size during a scroll.
+   The share of the width is the least at which no strand is cut at the top or the bottom. */
+.pdp { --edge: max(theme(spacing.gutter), calc(50vw - 50rem + theme(spacing.gutter))); --head: 56px; --stage: max(84vw, clamp(300px, 41svh, 380px)); --band: 190px; }
+@media (max-height: 699px) { .pdp { --band: 160px; } }
+@media (min-width: 640px) { .pdp { --band: calc(var(--stage) * 0.5); } }
+@media (max-width: 1023px) and (orientation: landscape) { .pdp { --stage: 380px; } }
+@media (min-width: 1024px) { .pdp { --head: 64px; --stage: max(460px, 38.5vw, min(43vw, calc(100svh - 220px))); } }
+.pdp :is(a, button, input, select) { scroll-margin-block: calc(var(--head) + 3rem) 6.5rem; }
+.pdp-mark { position: absolute; top: calc(var(--stage) - var(--band)); left: 0; width: 1px; height: 1px; }
+@media (max-width: 1023px) and (orientation: portrait) and (min-height: 600px) {
+  .pdp-stick { position: sticky; top: calc(var(--head) + var(--band) - var(--stage)); z-index: 20; }
+  .pdp-stick[data-stuck="true"] { box-shadow: 0 1px 0 #B9C0BC; }
+  .pdp-choices :is(a, button, input, select) { scroll-margin-top: calc(var(--head) + var(--band) + 3rem); }
+}
+@media (max-width: 1023px) { body:has([data-buy-bar]) { padding-bottom: calc(4rem + 1px + env(safe-area-inset-bottom)); } }
+/* The page margin, for words that stand on an edge-to-edge picture, is --edge. A picture that ends in a shadow ends softly. */
+.foot-fade { -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); }
+/* The enlarged strip: the shadow is gone before the edge, also where a wide screen cuts the picture lower. */
+.strip-fade { -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+
 /* Collection pages: what has the focus is never under the count line at the top or the bag bar at the bottom. */
 html:has([data-count-line]) { scroll-padding-top: 7.5rem; }
 html:has([data-bag-bar]) { scroll-padding-bottom: 6rem; }

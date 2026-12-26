@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-export interface Shot { id: string; srcSet: string }
+export interface Shot { id: string; srcSet: string; /** A crop of its own for phones. */ phone?: string }
 /** The last picture each card really had on screen, kept by the page. A card that moves to another
  *  part of the page starts from it, so the metal turns there too. */
 export type Shown = Map<string, Shot>;
@@ -12,8 +12,8 @@ const onScreen = (el: Element) => { const r = el.getBoundingClientRect(); return
 
 /** A product picture whose metal can turn. The old picture stays until the new one is decoded, then one
  *  fades into the other. When a whole row turns, the cards follow one another in reading order. */
-export function TurnPicture({ shot, sizes, slug, shown, together, eager, first, className }: {
-  shot: Shot; sizes: string; slug: string; shown?: Shown; /** One of many changing at once. */ together: boolean; eager?: boolean; /** The largest picture of the page. */ first?: boolean; className?: string;
+export function TurnPicture({ shot, sizes, slug, shown, together = false, eager, first, className, alt = "", shape = "aspect-[4/3] object-cover" }: {
+  shot: Shot; sizes: string; slug: string; shown?: Shown; /** One of many changing at once. */ together?: boolean; alt?: string; /** Aspect and fit, when it is not a card. */ shape?: string; eager?: boolean; /** The largest picture of the page. */ first?: boolean; className?: string;
 }) {
   const [layers, setLayers] = useState<Shot[]>(() => { const was = shown?.get(slug); return was && was.id !== shot.id ? [was] : [shot]; });
   const box = useRef<HTMLDivElement>(null);
@@ -49,15 +49,18 @@ export function TurnPicture({ shot, sizes, slug, shown, together, eager, first, 
   return (
     <div ref={box} data-turn={slug} className={cn("relative isolate", className)}>
       {layers.map((s, i) => (
-        // eslint-disable-next-line @next/next/no-img-element
+        <picture key={s.id} className="contents">
+        {s.phone && <source media="(max-width: 639px)" srcSet={s.phone} sizes={sizes} />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          key={s.id} srcSet={s.srcSet} src={s.srcSet.split(" ")[0]} sizes={sizes} alt="" width={960} height={720} decoding={i ? "async" : "sync"}
+          srcSet={s.srcSet} src={s.srcSet.split(" ")[0]} sizes={sizes} alt={i === layers.length - 1 ? alt : ""} width={960} height={720} decoding={i ? "async" : "sync"}
           loading={eager || i ? undefined : "lazy"} fetchPriority={first ? "high" : undefined}
           onLoad={() => shown?.set(slug, s)}
           // Added together, the two halves of the fade make one whole picture: no dip, and no darker shadow.
           style={layers.length > 1 ? { mixBlendMode: "plus-lighter", opacity: i === layers.length - 1 ? 0 : undefined } : undefined}
-          className={cn("aspect-[4/3] w-full object-cover", i > 0 && "absolute inset-0")}
+          className={cn("w-full", shape, i > 0 && "absolute inset-0")}
         />
+        </picture>
       ))}
     </div>
   );

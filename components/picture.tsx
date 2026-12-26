@@ -1,4 +1,4 @@
-import { bigSetSrcSet, cardSrcSet, detailSrc, lineSrcSet, pictureId, setSrcSet } from "@/lib/renders";
+import { bigSetSrcSet, cardSrcSet, lineSrcSet, pictureId, setSrcSet } from "@/lib/renders";
 import type { Bundle } from "@/lib/bundles";
 import type { Product, Selection } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
@@ -7,14 +7,13 @@ type Shared = { sizes?: string; className?: string; decorative?: boolean; eager?
 // Phones get a picture of twice the drawn size at most; three times is not visible and costs data.
 const GRID = "(min-width: 1024px) 23vw, (min-width: 640px) 46vw, 30vw";
 
-function Still({ src, srcSet, alt, sizes, className, eager }: { src?: string; srcSet?: string; alt: string } & Shared) {
+function Still({ srcSet, alt, sizes, className, eager }: { srcSet: string; alt: string } & Shared) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src ?? srcSet?.split(" ")[0]} srcSet={srcSet} sizes={srcSet && (sizes ?? GRID)} alt={alt} width={960} height={960} loading={eager ? undefined : "lazy"} decoding="async" className={cn("aspect-[6/5] w-full object-cover", className)} />;
+  return <img src={srcSet.split(" ")[0]} srcSet={srcSet} sizes={sizes ?? GRID} alt={alt} width={960} height={960} loading={eager ? undefined : "lazy"} decoding="async" className={cn("aspect-[6/5] w-full object-cover", className)} />;
 }
 
 /** A product as our own renderer draws it: the piece alone, on whatever the page colour is. */
-export function ProductPicture({ product: p, sel = {}, detail, decorative, ...rest }: { product: Product; sel?: Selection; detail?: boolean } & Shared) {
-  if (detail) return <Still src={detailSrc(p, sel)} alt={decorative ? "" : `${p.name}, close up`} {...rest} />;
+export function ProductPicture({ product: p, sel = {}, decorative, ...rest }: { product: Product; sel?: Selection } & Shared) {
   return <Still srcSet={cardSrcSet(p, sel)} alt={decorative ? "" : p.name} {...rest} />;
 }
 

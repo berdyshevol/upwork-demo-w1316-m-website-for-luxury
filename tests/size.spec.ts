@@ -5,7 +5,7 @@ import { BEADS, BEAD_IDS } from "../lib/beads";
 import { BUNDLES } from "../lib/bundles";
 import { getProduct, isAvailable, makeRef, optionsOf, priceOf, PRODUCTS, STACKABLE } from "../lib/catalog";
 import { LOOKS } from "../components/mandrel/looks";
-import { beadSrc, bigSetSrcSet, leadSrcSet, detailSrc, LINES, lineSrcSet, LOOSE_STRANDS, MENU_LINES, pictureId, setSrcSet, stagePicture, stageSrcSet } from "../lib/renders";
+import { beadSrc, bigSetSrcSet, leadSrcSet, LINES, lineSrcSet, LOOSE_STRANDS, macroSrcSet, MENU_LINES, pictureId, pieceSrcSet, setSrcSet, stagePicture, stageSrcSet } from "../lib/renders";
 import { beadCount, cleanWrist, fitFor, sizeOfWrist, startWrist, WRIST } from "../lib/wrist";
 import { sizeForWrist } from "../lib/options";
 
@@ -45,7 +45,7 @@ test("every bracelet, metal and eighth of an inch: size, stock and price on the 
   test.skip(info.project.name !== "desktop", "the same page and the same arithmetic");
   test.setTimeout(180_000);
   for (const p of STACKABLE) {
-    await page.goto(`/product/${p.slug}`);
+    await page.goto(`/product/${p.slug}${p.options.initial ? "?initial=A" : ""}`);
     await slide(page, 44);
     await expect(reading(page)).toContainText("5½ in wrist"); // hydrated
     for (const finish of optionsOf(p).find((o) => o.id === "finish")?.values.map((v) => v.id) ?? [undefined]) {
@@ -130,7 +130,7 @@ test("a size that is not made says so, and size buttons move the wrist", async (
   await expect(reading(page)).toContainText("6¾ in wrist: Extended");
   await page.goto("/product/ivory-heishi");
   await slide(page, 56);
-  await expect(page.getByRole("button", { name: "Not made in Extended" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Not made in Extended" }).first()).toBeDisabled();
 });
 
 test("wear it with: the second piece joins the button, the price and the bag", async ({ page }) => {
@@ -200,7 +200,8 @@ test("every bead has a material, and every picture the shop can ask for is commi
         expect(makeRef(p, sel)).toBeTruthy();
         add(leadSrcSet(p, sel)); // the card sizes, and the large one for a piece shown alone
         if (p.category === "bracelets") { add(stageSrcSet(stagePicture(p, sel), "phone")); add(stageSrcSet(stagePicture(p, sel), "desk")); }
-        else files.add(detailSrc(p, sel));
+        for (const view of ["desk", "phone"] as const) add(macroSrcSet(p, sel, view));
+        if (STACKABLE.some((q) => q.pairsWith.includes(p.slug)) && p.category === "bracelets") add(pieceSrcSet(p, sel));
       }
   for (const id of BEAD_IDS) files.add(beadSrc(id));
   for (const b of BUNDLES) add(b.kind === "stack" ? bigSetSrcSet(b.slug) : setSrcSet(b.slug));
@@ -210,5 +211,9 @@ test("every bead has a material, and every picture the shop can ask for is commi
   const missing = [...files].filter((f) => !fs.existsSync(path.join(__dirname, "../public", f)));
   expect(missing).toEqual([]);
   for (const f of files) if (f.includes("/stage/") && f.includes("-phone-")) expect(fs.statSync(path.join(__dirname, "../public", f)).size, f).toBeLessThan(90_000);
+  // The enlarged strips and the short partner strands: light one by one, and light together.
+  const size = (f: string) => fs.statSync(path.join(__dirname, "../public", f)).size, fresh = [...files].filter((f) => f.includes("/macro/") || f.includes("-piece-"));
+  for (const f of fresh) expect(size(f), f).toBeLessThanOrEqual((f.includes("-desk-") ? 130 : 40) * 1024);
+  expect(fresh.reduce((n, f) => n + size(f), 0)).toBeLessThan(12_000_000);
   for (const f of files) if (f.includes("/line/") && f.includes("-phone-")) expect(fs.statSync(path.join(__dirname, "../public", f)).size, f).toBeLessThanOrEqual(45 * 1024);
 });

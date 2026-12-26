@@ -5,7 +5,7 @@ import type { StrandSpec } from "@/lib/strand";
 // How the stage moves. This file, the engine and the materials are one chunk, loaded only on a page
 // that has a stage, once its poster is on screen. Nothing here touches React.
 
-export interface LiveState { strands: StrandSpec[]; /** Eighths of an inch. */ wrist: number; near: boolean }
+export interface LiveState { strands: StrandSpec[]; /** Eighths of an inch. */ wrist: number; near: boolean; /** The page scrolls under the stage: the light stays where it is. */ hold: boolean }
 export interface LiveOptions {
   /** The wrist the poster shows, in eighths: the live picture starts exactly there. */
   start: number;
@@ -174,7 +174,7 @@ export async function mount(canvas: HTMLCanvasElement, first: LiveState, opts: L
   let live = false;
   // A long scroll must not carry the lamp behind the strand: pearls turn grey there.
   const touch = matchMedia("(hover: none)").matches;
-  const follow = () => { if (touch && !calm && visible) { lightTo = REST + Math.max(-0.5, Math.min(0.5, scrollY / 620)); wake(); } };
+  const follow = () => { if (touch && !calm && visible && !state.hold) { lightTo = REST + Math.max(-0.5, Math.min(0.5, scrollY / 620)); wake(); } };
   const tasks = new AbortController(), listen = { signal: tasks.signal };
   const watchSize = new ResizeObserver(resize);
   // Out and in again can arrive together: only the last word is true, or a stage on screen would stand still.
@@ -269,6 +269,7 @@ export async function mount(canvas: HTMLCanvasElement, first: LiveState, opts: L
     set(s) {
       const was = state;
       state = s;
+      if (was.hold && !s.hold) follow(); // the last scroll may have come before the word that the light is free
       if (!held && s.wrist / 8 !== goal) { if (s.wrist !== was.wrist) opening = 0; goal = s.wrist / 8; }
       const live = sims.filter((x) => !x.gone), same = live.length === s.strands.length && live.every((x, i) => x.key === s.strands[i].key);
       for (const spec of s.strands) {

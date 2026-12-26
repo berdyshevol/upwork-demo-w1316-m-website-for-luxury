@@ -90,7 +90,7 @@ test("the live picture takes over from the poster without a jump", async ({ page
     await rest(page);
     if (isMobile && path === "/") expect((await stage(page).boundingBox())!.height).toBe(height - 360);
     // Buttons, words and the pointer aside, both must be the same photograph.
-    const clean = "[data-testid=stage] > div, h1 { visibility: hidden } [data-testid=stage] picture, [data-testid=stage] canvas { transition: none !important }";
+    const clean = "[data-testid=stage] > div, h1, [aria-label^=Save] { visibility: hidden } [data-testid=stage] picture, [data-testid=stage] canvas { transition: none !important }";
     await page.addStyleTag({ content: clean });
     const now = await stage(page).screenshot({ scale: "css" });
     await still.goto(path);
@@ -123,8 +123,8 @@ test("desktop: the mandrel leaves by the sides, never cut by the bottom, and cle
       for (const e of wrists) {
         await page.getByTestId("wrist").fill(String(e));
         await rest(page);
-        const words = await page.locator("h1, h1 + p").evaluateAll((els) => els.flatMap((el) => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter((b) => b.width && getComputedStyle(el).display !== "none").map((b) => [b.left, b.right, b.bottom]); }));
-        const hide = await page.addStyleTag({ content: "h1, h1 + p, [data-testid=stage] > div { visibility: hidden }" });
+        const words = await page.locator("h1, h1 + p, .pdp [data-testid=product-material]").evaluateAll((els) => els.flatMap((el) => { const r = document.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].filter((b) => b.width && getComputedStyle(el).display !== "none").map((b) => [b.left, b.right, b.bottom]); }));
+        const hide = await page.addStyleTag({ content: "h1, h1 + p, .pdp [data-testid=product-material], [aria-label^=Save], [data-testid=stage] > div { visibility: hidden }" });
         const shot = (await stage(page).screenshot({ scale: "css" })).toString("base64"), top = (await stage(page).boundingBox())!.y;
         await hide.evaluate((el) => (el as HTMLElement).remove());
         const seen = await page.evaluate(async ([b64, words, top]) => {
@@ -221,7 +221,7 @@ test("phone: name, picture, size, price, slider and button fit on the first scre
   await page.setViewportSize({ width: 390, height: 844 });
   for (const slug of ["aurelia", "marisol", "cordelia-initial", "verde-jade"]) {
     await page.goto(`/product/${slug}`);
-    for (const el of [page.getByTestId("name"), stage(page), page.getByTestId("reading"), page.getByTestId("product-price"), page.getByTestId("wrist"), page.getByRole("button", { name: "Add to bag", exact: true })]) {
+    for (const el of [page.getByTestId("name"), stage(page), page.getByTestId("reading"), page.getByTestId("product-price"), page.getByTestId("wrist"), page.getByRole("button", { name: /^(Add to bag|Choose a letter)$/ }).first()]) {
       const b = (await el.boundingBox())!;
       expect(b.y, slug).toBeGreaterThan(0);
       expect(b.y + b.height, slug).toBeLessThanOrEqual(844);
@@ -270,7 +270,7 @@ test("keyboard only: slider, metal, size, look closer, stretch, wear it with", a
   await slider.focus();
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
   await expect(slider).toHaveAttribute("aria-valuetext", "6 5/8 inches, size Extended");
-  await page.getByRole("radio", { name: "Yellow gold-filled" }).focus();
+  await page.getByRole("radio", { name: "14k gold-filled" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("product-material")).toContainText("rose");
   await press("Generous");
@@ -317,10 +317,10 @@ test("reduced motion: the finished strand at once, and every change in one step"
 
 const stillWorks = async (page: Page) => {
   await expect(stage(page)).toHaveAttribute("data-mode", "still", { timeout: 15_000 });
-  await expect(page.getByTestId("drawn-note")).toContainText("The picture shows a 6 in wrist");
+  await expect(page.getByTestId("drawn-note")).toContainText("The picture shows this piece alone, on a 6 in wrist");
   await page.getByTestId("wrist").fill("56");
   await expect(page.getByTestId("product-price")).toHaveText("$74");
-  await page.getByText("Sterling silver", { exact: true }).click();
+  await page.getByRole("radio", { name: "sterling silver" }).check({ force: true });
   await expect(stage(page).locator("img").first()).toHaveAttribute("srcset", /aurelia-silver/);
   await expect(page.getByTestId("product-price")).toHaveText("$60");
   await page.getByRole("button", { name: "Add to bag", exact: true }).click();

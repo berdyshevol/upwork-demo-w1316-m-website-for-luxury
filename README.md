@@ -19,7 +19,7 @@ A jeweller sizes a bracelet on a tapered rod called a mandrel. The shop has one:
 - **Honest sizes**: with a saved wrist every price is the price of that size. A piece that is not made in it is named and left out of a stack's price and button; no size is changed silently. Cards on the gift page, and the budget links from it (`/shop?for=gift`), ignore the buyer's own wrist and always ask for a size.
 - **Shop** (`/shop`, `/shop/bracelets`, `/shop/necklaces`, `/shop/earrings`, `/shop/rings`): pick beads from a jeweller's tray, a metal and a pearl or stone, and the collection restrings itself. Sort and filter adds wrist size, bead size and price, with live counts and five sort orders. Sorting and the price filter always use the price printed on the card. The view is kept in the address, so it can be shared.
 - **Buying from the shop page**: Add asks only for what is not known yet, a size, a letter, a length or a ring size, and never guesses. The first size is remembered. Pieces go in one after another without the bag opening; a bar at the bottom shows the last one, with undo.
-- **Product pages** (`/product/<slug>`): metal, size, length or letter, with a live price per choice, sold-out choices and matching pieces. The chosen variant is in the address.
+- **Product pages** (`/product/<slug>`): one buying row with metal, bead size, wrist, length, ring size or letter. A choice that costs more, is sold out or is not made says so before it is chosen, and a letter is never guessed. On a phone the front of the strands stays in view while pieces are put on, and a buy button is always in sight. "How to measure" opens on the page. Below, the same beads enlarged to about ten times their size with a true 10 mm mark, care for each material in the piece, and the pieces made to match. The chosen variant is in the address.
 - **Build a stack** (`/stack`): up to seven strands on the mandrel. Add, reorder, remove with undo, change metals, size all of them with one slider, share by link, add everything to the bag. An optional styling note can be written by AI (see below).
 - **Ready-made stacks and gift sets** (`/stacks`, `/gifts`): every piece is shown, priced, linked and can be swapped.
 - **Bag** (drawer and `/cart`): quantities, free-shipping progress, gift wrap and message, matching suggestions.
@@ -34,11 +34,14 @@ No login and no keys are needed.
 |---|---|
 | Products, prices, stock | `data/products.json` |
 | Ready-made stacks and gift sets | `data/bundles.json` |
+| Care advice, on product pages and `/care` | `lib/care.ts` |
 | Kinds of options (metal, size, length, letter, ring size) | `lib/options.ts` |
 | Bead materials: names, and the order of the bead tray | `lib/beads.ts` |
 | How a material looks in the pictures | `components/mandrel/looks.ts` |
 | Colours, type and spacing of the site | `tailwind.config.ts`, `app/globals.css` |
 | Brand name, shipping and return terms | `lib/site.ts` |
+
+Designs that differ only in bead size share a `line` in `data/products.json` and then link to each other. A new material does not compile until it has a look (`components/mandrel/looks.ts`) and care advice (`lib/care.ts`).
 
 A new jewelry type is one entry in `CATEGORIES` (`lib/catalog.ts`) plus its products. Pages, filters, search and bag follow from the data. On `/shop` it gets its own section, as wide as its pieces need; with one to three pieces its page shows them large, with what goes with them; from the fourth piece on it gets the bead tray and the filters.
 
@@ -49,10 +52,10 @@ No picture is a photograph. All of them, in `public/renders/`, are our own rende
 ```bash
 node scripts/render-stills.mjs            # everything, a few minutes
 node scripts/render-stills.mjs marisol    # only what has "marisol" in its name
-node scripts/render-stills.mjs line/      # only one kind: card/, bead/, detail/, set/, stage/ or line/
+node scripts/render-stills.mjs line/      # only one kind: card/, bead/, macro/, set/, stage/ or line/
 ```
 
-The deployment does not run this. A test fails if a picture is missing. `bead/` holds the thirteen beads of the tray, `card/*-1440.webp` the large pictures of a piece shown alone. `line/` holds the loose strands of the home page and the short pieces in the shop menu, `set/*-1600.webp` the large stack pictures. Which strands appear on the home page is one list, `LOOSE_STRANDS` in `lib/renders.ts`.
+The deployment does not run this. A test fails if a picture is missing. `bead/` holds the thirteen beads of the tray, `card/*-1440.webp` the large pictures of a piece shown alone. `line/` holds the loose strands of the home page and the short pieces in the shop menu, `set/*-1600.webp` the large stack pictures. `macro/` holds the enlarged strips of the product pages. They are our own renderings too, not photographs: the same beads from the same renderer, with a softer lamp for the close distance (`scripts/macro-look.ts`). Designs strung alike share one strip. Which strands appear on the home page is one list, `LOOSE_STRANDS` in `lib/renders.ts`.
 
 Where the owner's own photographs can go later: first the large stack picture on the home page (`BigSetPicture` in `components/picture.tsx`), for example a stack worn on a wrist; then the product cards (`ProductPicture` in the same file). Cool, soft daylight suits the page colour best.
 

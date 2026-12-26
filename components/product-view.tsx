@@ -1,63 +1,54 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { describeSelection, formatPrice, isAvailable, makeRef, materialOf, priceOf, productHref, type Product, type Selection } from "@/lib/catalog";
-import { Button } from "@/components/ui/button";
-import { OptionPicker } from "./option-picker";
-import { ProductPicture } from "./picture";
-import { ProductWords } from "./product-shared";
+import { useRef, useState } from "react";
+import { describeSelection, isAvailable, makeRef, materialOf, optionsOf, priceOf, productHref, type Product, type Selection } from "@/lib/catalog";
+import { leadSrcSet } from "@/lib/renders";
+import { BuyBar, BuyingRow, MetalChoice, NameLine, ringText, useBuyBar, WordChoice } from "./buying-row";
+import { EnlargedStrip } from "./enlarged-strip";
+import { MeasureRing } from "./measure-sheet";
+import { ProductWords } from "./product-words";
 import { WishButton } from "./wish-button";
+import { WornWith } from "./worn-with";
 import { useShop } from "./shop-provider";
-import { cn } from "@/lib/utils";
 
-/** Necklaces, earrings and rings: still pictures from the same renderer. */
+/** Necklaces, earrings and rings: the page of a bracelet, with a still picture from the same renderer. */
 export function ProductView({ product: p, initial }: { product: Product; initial: Selection }) {
   const { addToCart } = useShop();
   const [sel, setSel] = useState(initial);
-  const [close, setClose] = useState(false);
-  const ok = isAvailable(p, sel), price = priceOf(p, sel);
+  const buy = useRef<HTMLDivElement>(null), { hidden } = useBuyBar(buy);
+  const ok = isAvailable(p, sel), price = priceOf(p, sel), label = ok ? "Add to bag" : "Sold out";
   const choose = (next: Selection) => {
     setSel(next);
     window.history.replaceState(null, "", productHref(p, next)); // the variant can be shared and survives a reload
   };
   const add = () => addToCart([makeRef(p, sel)]);
 
-  const buy = useRef<HTMLDivElement>(null);
-  const [bar, setBar] = useState(false);
-  useEffect(() => {
-    const io = new IntersectionObserver((seen) => { const e = seen.at(-1)!; setBar(!e.isIntersecting && e.boundingClientRect.top < 0); });
-    io.observe(buy.current!);
-    return () => io.disconnect();
-  }, []);
-
+  const length = optionsOf(p).find((o) => o.id === "length")?.values.find((v) => v.id === sel.length), ring = p.options.ring as string[] | undefined;
+  const reading = length ? `${length.label}, ${length.hint}` : ring ? `US ${sel.ring!.slice(2)}, ${ringText(sel.ring!)}` : "Sold as a pair";
   return (
-    <section className="mx-auto grid max-w-shop gap-x-12 px-gutter py-6 lg:grid-cols-12 lg:py-10">
-      <div className="lg:col-span-7 lg:row-span-2">
-        <div data-testid="product-hero-image"><ProductPicture product={p} sel={sel} detail={close} eager sizes="(min-width: 1024px) 55vw, 90vw" className="mx-auto lg:max-h-[72vh]" /></div>
-        <div className="mt-2 flex gap-2">
-          {[false, true].map((d) => (
-            <button key={String(d)} onClick={() => setClose(d)} aria-pressed={close === d} aria-label={d ? "Show it close up" : "Show the whole piece"} className={cn("w-20 border-b-2 pb-1 lg:w-24", close === d ? "border-ink" : "border-transparent")}>
-              <ProductPicture product={p} sel={sel} detail={d} decorative sizes="96px" />
-            </button>
-          ))}
+    <div className="pdp">
+      <section aria-label={p.name}>
+        <div className="relative">
+          <div className="px-gutter pb-3 pt-4 lg:absolute lg:inset-x-0 lg:top-0 lg:z-10 lg:mx-auto lg:max-w-shop lg:pt-6 xl:pt-[min(5vh,3rem)]">
+            <NameLine className="max-w-[9ch] lg:text-[clamp(3.5rem,6.4vw,5.75rem)]" heart={<WishButton slug={p.slug} name={p.name} />}>{p.name}</NameLine>
+            <p data-testid="product-material" className="mt-1 text-soft lg:max-w-[24ch] xl:mt-4 xl:text-lg">{materialOf(p, sel)}</p>
+          </div>
+          <div data-testid="product-hero-image" className="stage h-[var(--stage)] overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={leadSrcSet(p, sel).split(" ")[0]} srcSet={leadSrcSet(p, sel)} sizes="(min-width: 1024px) 62vw, 60vw" alt={`${p.name}, ${materialOf(p, sel)}`} width={960} height={720} fetchPriority="high" className="foot-fade mx-auto h-full w-full max-w-[42rem] object-cover lg:ml-[36%] lg:mr-0 lg:w-[62%] lg:max-w-none" />
+          </div>
         </div>
-      </div>
-      <div className="mt-6 lg:col-span-5 lg:mt-0">
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="lg:text-[4rem]">{p.name}</h1>
-          <WishButton slug={p.slug} name={p.name} className="-mr-3 shrink-0" />
-        </div>
-        <p data-testid="product-material" className="mt-2 text-soft">{materialOf(p, sel)}</p>
-        <p data-testid="product-price" className="mt-4 text-read font-medium">{formatPrice(price)}</p>
-        <div className="mt-6"><OptionPicker product={p} sel={sel} onChange={choose} idPrefix="pdp" /></div>
-        <div ref={buy} className="mt-8"><Button size="lg" className="w-full" disabled={!ok} onClick={add}>{ok ? "Add to bag" : "Sold out"}</Button></div>
-        <div className="mt-10"><ProductWords p={p} sel={sel} /></div>
-      </div>
-      <div className={cn("fixed inset-x-0 bottom-0 z-30 border-t border-line bg-raised px-gutter pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 lg:hidden", !bar && "hidden")} data-testid="buy-bar">
-        <div className="flex items-center gap-4">
-          <p className="min-w-0 flex-1 leading-tight"><span className="block font-medium">{p.name}, {formatPrice(price)}</span><span className="block truncate text-sm text-soft">{describeSelection(p, sel)}</span></p>
-          <Button disabled={!ok} onClick={add} aria-label={`Add ${p.name} to bag`}>{ok ? "Add" : "Sold out"}</Button>
-        </div>
-      </div>
-    </section>
+        <BuyingRow
+          reading={reading} price={price} label={label} disabled={!ok} onBuy={add} buy={buy}
+          control={length
+            ? <WordChoice product={p} option="length" sel={sel} onChange={choose} />
+            : ring && <WordChoice product={p} option="ring" sel={sel} onChange={choose} aside={<MeasureRing size={sel.ring!} offered={ring} onUse={(id) => choose({ ...sel, ring: id })} />} />}
+          metals={<MetalChoice product={p} sel={sel} onChange={choose} />}
+        />
+      </section>
+      <EnlargedStrip product={p} sel={sel} />
+      <ProductWords p={p} sel={sel} />
+      <WornWith product={p} finish={sel.finish} />
+      <BuyBar show={hidden} price={price} about={[p.name, describeSelection(p, sel).split(", ").slice(1).join(", ")].filter(Boolean).join(", ")} label={label} name={ok ? `Add ${p.name} to bag` : undefined} disabled={!ok} onBuy={add} />
+    </div>
   );
 }

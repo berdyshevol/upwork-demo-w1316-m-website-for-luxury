@@ -67,7 +67,7 @@ test("card: a metal swatch changes price, material and the product link", async 
 
 test("product: options change the price and the URL, and the cart survives a reload", async ({ page }) => {
   await page.goto("/product/aurelia");
-  await page.getByText("Sterling silver", { exact: true }).click();
+  await page.getByRole("radio", { name: "sterling silver" }).check({ force: true });
   await page.getByText("Extended", { exact: true }).click();
   await expect(page.getByTestId("product-price")).toHaveText("$60");
   await expect(page).toHaveURL(/finish=silver&size=extended/);

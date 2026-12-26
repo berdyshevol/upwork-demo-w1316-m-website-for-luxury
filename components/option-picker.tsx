@@ -1,7 +1,7 @@
 "use client";
 import { useId } from "react";
 import { BEADS, type BeadId } from "@/lib/beads";
-import { completeSelection, formatPrice, isAvailable, optionsOf, priceOf, type Product, type ProductOption, type Selection } from "@/lib/catalog";
+import { completeSelection, formatPrice, isAvailable, optionsOf, priceOf, type Product, type Selection } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 export function Swatch({ finish, className }: { finish: string; className?: string }) {
@@ -29,49 +29,10 @@ export function MetalDots({ product: p, value, onChange, onNear, small }: { prod
 /** One choice in a row of choices. */
 export const chipClass = (on: boolean, struck = false) =>
   cn("inline-flex min-h-11 cursor-pointer items-center gap-2 rounded border px-4 transition-colors duration-150 disabled:cursor-not-allowed", on ? "border-ink bg-raised" : "border-edge hover:border-ink", struck && "text-soft line-through");
+/** A choice without a box, on a product page: ink and an underline say which one is chosen. Its parent is the target, with the class "group". */
+export const choiceClass = (on: boolean, out = false, off = false) =>
+  cn("decoration-1 underline-offset-[6px] transition-colors duration-fast", on ? "text-ink underline" : "text-soft", out && (on ? "[text-decoration-line:underline_line-through]" : "line-through"), !on && !off && "group-hover:text-ink", off && "opacity-70");
 export const fieldClass = "h-11 rounded border border-edge bg-transparent px-3";
-
-/** One group of choices, built on real radio buttons so keyboard and screen readers just work. */
-function OptionGroup({ product, option, sel, onChange, name }: { product: Product; option: ProductOption; sel: Selection; onChange: (sel: Selection) => void; name: string }) {
-  const current = option.values.find((v) => v.id === sel[option.id])!;
-  if (option.id === "initial")
-    return (
-      <div>
-        <label htmlFor={name}>{option.label}</label>
-        <select id={name} value={current.id} onChange={(e) => onChange({ ...sel, initial: e.target.value })} className={cn(fieldClass, "mt-3 block w-24")}>
-          {option.values.map((v) => <option key={v.id}>{v.id}</option>)}
-        </select>
-      </div>
-    );
-  return (
-    <fieldset>
-      <legend>{option.label}: <span className="text-soft">{current.label}{current.hint && `, ${current.hint}`}</span></legend>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {option.values.map((v) => {
-          const out = !isAvailable(product, { ...sel, [option.id]: v.id });
-          return (
-            <label key={v.id} className={cn(chipClass(v.id === current.id, out), "relative focus-inside")}>
-              <input type="radio" name={name} value={v.id} checked={v.id === current.id} onChange={() => onChange({ ...sel, [option.id]: v.id })} className="sr-only" />
-              {option.id === "finish" && <Swatch finish={v.id} />}
-              {v.label}
-              {out && <span className="sr-only"> (sold out)</span>}
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
-
-export function OptionPicker({ product, sel, onChange, idPrefix, skip = [] }: { product: Product; sel: Selection; onChange: (sel: Selection) => void; idPrefix: string; skip?: string[] }) {
-  return (
-    <div className="space-y-6">
-      {optionsOf(product).filter((o) => !skip.includes(o.id)).map((o) => (
-        <OptionGroup key={o.id} product={product} option={o} sel={completeSelection(product, sel)} onChange={onChange} name={`${idPrefix}-${o.id}`} />
-      ))}
-    </div>
-  );
-}
 
 /** Small dropdowns for the same options, for rows in the stack builder and in sets. */
 export function OptionSelects({ product, sel, onChange, label, skip = [] }: { product: Product; sel: Selection; onChange: (sel: Selection) => void; label: string; skip?: string[] }) {

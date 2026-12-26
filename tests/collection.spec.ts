@@ -359,7 +359,12 @@ test("the bag bar covers nothing: not the footer, not the last row, not what has
 test("other pages still open the bag after an add", async ({ page, baseURL }) => {
   await saveWrist(page, baseURL, 48);
   await page.goto("/product/filament-ring");
-  await page.getByTestId("related-card").first().getByRole("button", { name: /^Quick add Aurelia/ }).click();
+  await page.getByRole("button", { name: "Add to bag", exact: true }).click();
+  await expect(drawer(page)).toBeVisible();
+  await expect(bar(page)).toHaveCount(0);
+  await page.context().addCookies([{ name: "eleve-wishlist", value: encodeURIComponent('["aurelia"]'), url: baseURL! }]);
+  await page.goto("/wishlist");
+  await page.getByRole("button", { name: /^Quick add Aurelia/ }).click();
   await expect(drawer(page)).toBeVisible();
   await expect(bar(page)).toHaveCount(0);
 });

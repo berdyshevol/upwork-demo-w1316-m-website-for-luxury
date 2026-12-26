@@ -51,6 +51,9 @@ export const OPTIONS = {
   },
 } satisfies Record<string, OptionType>;
 
+/** Inside diameter of each ring size, in millimetres. */
+export const RING_MM: Record<string, number> = { us5: 15.7, us6: 16.5, us7: 17.3, us8: 18.1, us9: 18.9 };
+
 export type OptionId = keyof typeof OPTIONS;
 /** Display order on every page. */
 export const OPTION_ORDER = Object.keys(OPTIONS) as OptionId[];

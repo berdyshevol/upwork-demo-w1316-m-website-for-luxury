@@ -1,6 +1,6 @@
 [
   {
-    "slug": "aurelia", "name": "Aurelia", "category": "bracelets", "price": 68, "addedOn": "2026-03-02",
+    "slug": "aurelia", "name": "Aurelia", "category": "bracelets", "line": "aurelia", "price": 68, "addedOn": "2026-03-02",
     "material": "3mm {metal} beads",
     "description": "The foundation piece. Polished 3mm {metal} rounds on a stretch cord, fine enough to wear alone and quiet enough to sit beside anything. Start here, then build outwards.",
     "strand": { "size": 3, "pattern": ["metal"] },
@@ -10,8 +10,8 @@
   },
   {
     "slug": "marisol", "name": "Marisol", "category": "bracelets", "price": 84, "addedOn": "2026-03-02",
-    "material": "5mm freshwater pearl & {metal} spacers",
-    "description": "Near-round freshwater pearls in a soft cream, each a little different from the next, separated by small {metal} beads that catch the light between them. The natural partner for Aurelia.",
+    "material": "5mm freshwater pearl & single {metal} beads",
+    "description": "Near-round freshwater pearls in a soft cream, each a little different from the next, with single {metal} beads that catch the light between them. The natural partner for Aurelia.",
     "strand": { "size": 5, "pattern": ["pearl", "pearl", "pearl", "pearl", "pearl", "pearl", "metal"] },
     "options": { "finish": ["yellow", "silver"], "size": ["petite", "classic", "generous", "extended"] },
     "adjust": { "silver": -8, "extended": 8 },
@@ -79,7 +79,7 @@
     "pairsWith": ["marisol", "aurelia", "ombrine"]
   },
   {
-    "slug": "solenne", "name": "Solenne", "category": "bracelets", "price": 96, "addedOn": "2026-10-01",
+    "slug": "solenne", "name": "Solenne", "category": "bracelets", "line": "aurelia", "price": 96, "addedOn": "2026-10-01",
     "material": "5mm {metal} beads",
     "description": "Aurelia's bolder sister. Full 5mm {metal} rounds with a deeper reflection, enough presence to be the only thing on the wrist.",
     "strand": { "size": 5, "pattern": ["metal"] },
@@ -109,7 +109,7 @@
   {
     "slug": "duet", "name": "Duet", "category": "bracelets", "price": 72, "addedOn": "2026-11-08",
     "material": "4mm gold-filled & sterling silver",
-    "description": "Gold-filled and sterling silver beads, alternating. The piece that lets a silver watch and a gold ring live on the same hand.",
+    "description": "Gold-filled and sterling silver beads in alternating pairs. The piece that lets a silver watch and a gold ring live on the same hand.",
     "strand": { "size": 4, "pattern": ["yellow", "yellow", "silver", "silver"] },
     "options": { "size": ["petite", "classic", "generous", "extended"] },
     "adjust": { "extended": 6 },
@@ -135,8 +135,8 @@
   },
   {
     "slug": "marisol-choker", "name": "Marisol Choker", "category": "necklaces", "price": 176, "addedOn": "2026-11-20",
-    "material": "5mm freshwater pearl & {metal} spacers",
-    "description": "Cream freshwater pearls worn close to the neck, with {metal} beads between them. The necklace that makes a plain white shirt look decided upon.",
+    "material": "5mm freshwater pearl & single {metal} beads",
+    "description": "Cream freshwater pearls worn close to the neck, with single {metal} beads between them. The necklace that makes a plain white shirt look decided upon.",
     "strand": { "size": 5, "pattern": ["pearl", "pearl", "pearl", "pearl", "pearl", "pearl", "metal"] },
     "options": { "finish": ["yellow", "silver"], "length": ["15in", "17in"] },
     "adjust": { "silver": -12, "15in": -10 },

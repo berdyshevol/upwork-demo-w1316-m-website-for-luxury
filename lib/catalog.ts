@@ -39,11 +39,22 @@ export interface Product {
   /** true = everything; or a list of value combinations that are out of stock. */
   soldOut?: true | string[][];
   pairsWith: string[];
+  /** Designs that differ only in bead size share a line, and each links to the other. */
+  line?: string;
 }
 
 export const PRODUCTS = data as unknown as Product[];
 const BY_SLUG = new Map(PRODUCTS.map((p) => [p.slug, p]));
 export const getProduct = (slug: string): Product | undefined => BY_SLUG.get(slug);
+
+/** The same design in every bead size it is made in, finest first; empty when there is only one. */
+export function beadSizesOf(p: Product): Product[] {
+  const all = p.line ? PRODUCTS.filter((q) => q.line === p.line && q.category === p.category) : [];
+  return all.length > 1 ? all.sort((a, b) => a.strand.size - b.strand.size) : [];
+}
+/** What to wear with a piece: for a bracelet the necklaces, earrings and rings made to match it; for those, their own partners. */
+export const wornWith = (p: Product): Product[] =>
+  p.category === "bracelets" ? PRODUCTS.filter((q) => q.category !== "bracelets" && q.pairsWith.includes(p.slug)) : p.pairsWith.flatMap((s) => getProduct(s) ?? []);
 
 // --- Options and variants ---------------------------------------------------
 

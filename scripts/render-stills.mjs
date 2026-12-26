@@ -3,7 +3,8 @@
 //
 //   node scripts/render-stills.mjs            all pictures
 //   node scripts/render-stills.mjs marisol    only those whose name contains "marisol"
-//   node scripts/render-stills.mjs stage/     only one kind: card/, bead/, detail/, set/, stage/ or line/
+//   node scripts/render-stills.mjs -piece     only one view of them
+//   node scripts/render-stills.mjs stage/     only one kind: card/, bead/, macro/, set/, stage/ or line/
 //
 // The deployment never runs this. `pnpm test` fails if a picture is missing.
 import fs from "node:fs";
@@ -28,7 +29,7 @@ await tab.evaluate((f) => document.fonts.load(`40px ${f}`), FONT);
 const jobs = await tab.evaluate(async () => {
   const { PRODUCTS, optionsOf, makeRef } = await import("/lib/catalog.ts");
   const { BUNDLES } = await import("/lib/bundles.ts");
-  const { pictureId, HOME_STRANDS, LOOSE_STRANDS, MENU_LINES } = await import("/lib/renders.ts");
+  const { macroId, macroWidths, pictureId, HOME_STRANDS, LOOSE_STRANDS, MENU_LINES } = await import("/lib/renders.ts");
   const out = [];
   for (const p of PRODUCTS) {
     const values = (id) => optionsOf(p).find((o) => o.id === id)?.values.map((v) => v.id) ?? [undefined];
@@ -36,7 +37,11 @@ const jobs = await tab.evaluate(async () => {
       const ref = makeRef(p, { finish, initial }), id = pictureId(p, { finish, initial });
       out.push({ kind: "card", id, refs: [ref], lead: !initial });
       if (p.category === "bracelets") out.push({ kind: "stage", id, refs: [ref], wrist: 48, small: !!initial });
-      else out.push({ kind: "detail", id, refs: [ref] });
+      // The enlarged strip, once for all designs strung alike.
+      const close = macroId(p, { finish, initial });
+      if (!out.some((j) => j.kind === "macro" && j.id === close)) for (const view of ["desk", "phone"]) out.push({ kind: "macro", id: close, refs: [ref], view, widths: macroWidths(p, view) });
+      // A short piece of every bracelet another one is worn with.
+      if (!initial && PRODUCTS.some((q) => q.category === "bracelets" && p.category === "bracelets" && q.pairsWith.includes(p.slug))) out.push({ kind: "line", id, refs: [ref], view: "piece" });
     }
   }
   for (const b of BUNDLES) out.push({ kind: "set", id: b.slug, refs: b.pieces, big: b.kind === "stack" });
@@ -54,7 +59,7 @@ const jobs = await tab.evaluate(async () => {
   return out;
 });
 
-const LINES = await tab.evaluate(async () => (await import("/lib/renders.ts")).LINES);
+const LINES = await tab.evaluate(async () => { const { LINES, PIECE } = await import("/lib/renders.ts"); return { ...LINES, piece: PIECE }; });
 const draw = (job, view, px) => tab.evaluate(async ([job, view, px, font]) => {
   const S = await import("/scripts/still-scene.ts");
   if (job.kind === "stage") {
@@ -65,16 +70,22 @@ const draw = (job, view, px) => tab.evaluate(async ([job, view, px, font]) => {
     const disc = job.id === "clay", r = 2.4;
     return S.card({ kind: "bead", metal: "yellow", strands: [{ key: "", r, pitch: disc ? 1 : r * 2, disc, beads: [job.id], counts: [], n: 1 }] }, px, font);
   }
+  if (job.kind === "macro") {
+    const { MACRO, macroMm, macroPiece } = await import("/lib/renders.ts"), { parseRef } = await import("/lib/catalog.ts");
+    const { w, h } = MACRO[view], mm = macroMm(parseRef(job.refs[0]).product, view);
+    return S.card(macroPiece(job.refs[0], mm), px, font, { h: Math.round((px * h) / w), mm, macro: true });
+  }
   const { pieceOf } = await import("/lib/renders.ts"), { parseRef } = await import("/lib/catalog.ts");
   if (job.kind === "line") {
-    const { LINES } = await import("/lib/renders.ts"), { h, w, mm } = LINES[view], piece = pieceOf(job.refs);
+    const { LINES, PIECE, middled } = await import("/lib/renders.ts"), ends = view === "piece", { h, w, mm } = ends ? PIECE : LINES[view], piece = pieceOf(job.refs);
     piece.kind = "line";
-    piece.strands[0].n = Math.ceil((mm * 1.35) / piece.strands[0].pitch);
-    return S.card(piece, px, font, false, { h: Math.round((px * h) / w), mm });
+    piece.strands[0].n = ends ? Math.floor((mm - 6.5) / piece.strands[0].pitch) : Math.ceil((mm * 1.35) / piece.strands[0].pitch);
+    if (ends) piece.strands[0].beads = middled(piece.strands[0].beads, piece.strands[0].n);
+    return S.card(piece, px, font, { h: Math.round((px * h) / w), mm, ends });
   }
   // A set may hold earrings too; its picture shows the bracelets.
   const refs = job.kind === "set" ? job.refs.filter((r) => parseRef(r).product.category === "bracelets") : job.refs;
-  return S.card(pieceOf(refs), px, font, job.kind === "detail");
+  return S.card(pieceOf(refs), px, font);
 }, [job, view, px, FONT]).then((url) => Buffer.from(url.split(",")[1], "base64"));
 
 let bytes = 0, files = 0;
@@ -84,8 +95,9 @@ async function save(png, width, name, quality, alphaQuality = 90) { // below 90 
   const { size } = await sharp(png).resize({ width, kernel: "lanczos3" }).webp({ quality, alphaQuality, effort: 6, smartSubsample: true }).toFile(file);
   bytes += size;
   files++;
+  return size;
 }
-for (const job of jobs.filter((j) => `${j.kind}/${j.id}`.includes(only))) {
+for (const job of jobs.filter((j) => `${j.kind}/${j.id}${j.view ? `-${j.view}` : ""}`.includes(only))) {
   if (job.kind === "stage") {
     for (const [view, widths] of [["phone", [780, 1170]], ["desk", [1440, 2400]]]) {
       const png = await draw(job, view, widths[1] * (view === "phone" ? 2 : 1.6));
@@ -94,12 +106,15 @@ for (const job of jobs.filter((j) => `${j.kind}/${j.id}`.includes(only))) {
   } else if (job.kind === "line") {
     const { widths } = LINES[job.view], png = await draw(job, job.view, widths[0] * (job.view === "desk" ? 1.5 : 2));
     for (const w of widths) await save(png, w, `line/${job.id}-${job.view}-${w}.webp`, 78);
+  } else if (job.kind === "macro") {
+    const widths = job.widths, png = await draw(job, job.view, widths[0] * (job.view === "desk" ? 1.5 : 2));
+    const most = job.view === "desk" ? 128_000 : 40_000; // finer pictures are pressed harder until they fit
+    for (const w of widths) for (let q = 78; q >= 42; q -= 6) if ((await save(png, w, `macro/${job.id}-${job.view}-${w}.webp`, q, job.view === "desk" ? 90 : 80)) <= most) break;
   } else if (job.kind === "bead") {
     await save(await draw(job, null, 1152), 192, `bead/${job.id}.webp`, 86, 100);
   } else {
     const png = await draw(job, null, job.lead ? 2880 : 1920);
-    if (job.kind === "detail") await save(png, 960, `detail/${job.id}.webp`, 82);
-    else for (const w of [360, 480, 960]) await save(png, w, `${job.kind}/${job.id}-${w}.webp`, w === 960 ? 82 : 76);
+    for (const w of [360, 480, 960]) await save(png, w, `${job.kind}/${job.id}-${w}.webp`, w === 960 ? 82 : 76);
     if (job.lead) await save(png, 1440, `card/${job.id}-1440.webp`, 80); // a piece shown alone, over half the page
     if (job.big) await save(await draw(job, null, 3200), 1600, `set/${job.id}-1600.webp`, 80); // the large one on the home page
   }
