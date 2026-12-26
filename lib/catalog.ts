@@ -1,31 +1,223 @@
-import data from "@/data/bracelets.json";
+import data from "@/data/products.json";
+import { BEADS, type Bead, type BeadId } from "./beads";
+import { OPTIONS, OPTION_ORDER, type OptionId, type OptionValue } from "./options";
 
-export type ImageView = "ring" | "line" | "macro";
+export const CATEGORIES = {
+  bracelets: { label: "Bracelets", one: "bracelet", intro: "Fine strands in gold-filled, silver, pearl and natural stone, sized to be worn together." },
+  necklaces: { label: "Necklaces", one: "necklace", intro: "The same strands, longer. Made to match the bracelets and to layer." },
+  earrings: { label: "Earrings", one: "pair of earrings", intro: "Beaded hoops and pearl drops that finish a stack without shouting over it." },
+  rings: { label: "Rings", one: "ring", intro: "A line of beads for the finger. Wear one, or three." },
+} as const;
+export type Category = keyof typeof CATEGORIES;
+export const CATEGORY_IDS = Object.keys(CATEGORIES) as Category[];
 
-export interface Bracelet {
+export interface Strand {
+  /** Bead diameter in millimetres. */
+  size: number;
+  /** Repeating bead pattern. "metal" follows the chosen finish. */
+  pattern: string[];
+  shape?: "disc";
+  /** Earrings: a single drop instead of a hoop. */
+  drop?: boolean;
+}
+
+export interface Product {
   slug: string;
   name: string;
-  description: string;
-  material: string;
+  category: Category;
+  /** Price of the default variant, in whole dollars. */
   price: number;
-  palette: string[];
-  beadSize: number;
-  images: ImageView[];
+  addedOn: string;
+  material: string;
+  description: string;
+  strand: Strand;
+  /** Which values of each option this product offers ("A-Z" = all letters). */
+  options: Partial<Record<OptionId, string[] | "A-Z">>;
+  /** Price change per chosen value, e.g. { "silver": -14 }. */
+  adjust?: Record<string, number>;
+  /** true = everything; or a list of value combinations that are out of stock. */
+  soldOut?: true | string[][];
+  pairsWith: string[];
 }
 
-export const BRACELETS: Bracelet[] = data as Bracelet[];
-const BY_SLUG = new Map(BRACELETS.map((b) => [b.slug, b]));
+export const PRODUCTS = data as unknown as Product[];
+const BY_SLUG = new Map(PRODUCTS.map((p) => [p.slug, p]));
+export const getProduct = (slug: string): Product | undefined => BY_SLUG.get(slug);
 
-export function getBracelet(slug: string): Bracelet | undefined {
-  return BY_SLUG.get(slug);
+export const FEATURED = ["aurelia", "marisol", "celeste-lapis", "luna-moonstone"];
+
+// --- Options and variants ---------------------------------------------------
+
+/** One chosen value per option the product has, e.g. { finish: "silver", size: "petite" }. */
+export type Selection = Partial<Record<OptionId, string>>;
+
+export interface ProductOption {
+  id: OptionId;
+  label: string;
+  values: OptionValue[];
 }
+
+export function optionsOf(p: Product): ProductOption[] {
+  return OPTION_ORDER.filter((id) => p.options[id]).map((id) => {
+    const offered = p.options[id]!;
+    const all: OptionValue[] = OPTIONS[id].values;
+    return { id, label: OPTIONS[id].label, values: offered === "A-Z" ? all : all.filter((v) => offered.includes(v.id)) };
+  });
+}
+
+function defaultValue(o: ProductOption): string {
+  const preferred = (OPTIONS[o.id] as { preferred?: string }).preferred;
+  return o.values.find((v) => v.id === preferred)?.id ?? o.values[0].id;
+}
+
+/** Fills gaps with defaults and drops anything the product does not offer. */
+export function completeSelection(p: Product, sel: Selection = {}): Selection {
+  return Object.fromEntries(
+    optionsOf(p).map((o) => [o.id, o.values.some((v) => v.id === sel[o.id]) ? sel[o.id]! : defaultValue(o)]),
+  );
+}
+
+export function priceOf(p: Product, sel: Selection = {}): number {
+  return Object.values(completeSelection(p, sel)).reduce((sum, v) => sum + (p.adjust?.[v] ?? 0), p.price);
+}
+
+export function isAvailable(p: Product, sel: Selection = {}): boolean {
+  if (!p.soldOut) return true;
+  if (p.soldOut === true) return false;
+  const chosen = Object.values(completeSelection(p, sel));
+  return !p.soldOut.some((combo) => combo.every((v) => chosen.includes(v)));
+}
+
+/** Lowest and highest price across the product, optionally with some values fixed. */
+export function priceRange(p: Product, fixed: Selection = {}): { min: number; max: number } {
+  let min = p.price;
+  let max = p.price;
+  for (const o of optionsOf(p)) {
+    const values = o.values.filter((v) => !fixed[o.id] || v.id === fixed[o.id]);
+    const deltas = (values.length ? values : o.values).map((v) => p.adjust?.[v.id] ?? 0);
+    min += Math.min(...deltas);
+    max += Math.max(...deltas);
+  }
+  return { min, max };
+}
+
+export function describeSelection(p: Product, sel: Selection): string {
+  const full = completeSelection(p, sel);
+  return optionsOf(p)
+    .map((o) => {
+      const label = o.values.find((v) => v.id === full[o.id])!.label;
+      return o.id === "initial" ? `Letter ${label}` : label;
+    })
+    .join(" · ");
+}
+
+// --- Refs: one short string per variant, used in cookies and share links -----
+// "aurelia" is the default variant; "aurelia~silver~petite" names what differs.
+
+export interface Item {
+  ref: string;
+  product: Product;
+  sel: Selection;
+  price: number;
+  available: boolean;
+}
+
+export function makeRef(p: Product, sel: Selection = {}): string {
+  const full = completeSelection(p, sel);
+  const defaults = completeSelection(p);
+  const changed = optionsOf(p).filter((o) => full[o.id] !== defaults[o.id]).map((o) => full[o.id]!);
+  return [p.slug, ...changed].join("~");
+}
+
+/** Null for unknown products. Unknown option values fall back to the default. */
+export function parseRef(ref: unknown): Item | null {
+  if (typeof ref !== "string") return null;
+  const [slug, ...values] = ref.split("~");
+  const product = BY_SLUG.get(slug);
+  if (!product) return null;
+  const sel: Selection = {};
+  for (const o of optionsOf(product)) {
+    const hit = values.find((v) => o.values.some((x) => x.id === v));
+    if (hit) sel[o.id] = hit;
+  }
+  const full = completeSelection(product, sel);
+  return { ref: makeRef(product, full), product, sel: full, price: priceOf(product, full), available: isAvailable(product, full) };
+}
+
+/** The same piece with other options, ignoring those it does not have. */
+export function withOptions(ref: string, change: Selection): string {
+  const item = parseRef(ref);
+  return item ? makeRef(item.product, { ...item.sel, ...pick(item.product, change) }) : ref;
+}
+function pick(p: Product, change: Selection): Selection {
+  return Object.fromEntries(
+    optionsOf(p).flatMap((o) => (o.values.some((v) => v.id === change[o.id]) ? [[o.id, change[o.id]!]] : [])),
+  );
+}
+
+export function selectionFromParams(p: Product, params: Record<string, string | string[] | undefined>): Selection {
+  return completeSelection(
+    p,
+    Object.fromEntries(OPTION_ORDER.flatMap((id) => (typeof params[id] === "string" ? [[id, params[id]]] : []))),
+  );
+}
+
+export function productHref(p: Product, sel: Selection = {}): string {
+  const full = completeSelection(p, sel);
+  const defaults = completeSelection(p);
+  const q = new URLSearchParams();
+  for (const o of optionsOf(p)) if (full[o.id] !== defaults[o.id]) q.set(o.id, full[o.id]!);
+  return `/product/${p.slug}${q.size ? `?${q}` : ""}`;
+}
+
+// --- Words and beads for a variant --------------------------------------------
+
+export function metalOf(sel: Selection): BeadId {
+  return (sel.finish as BeadId) ?? "yellow";
+}
+const fill = (text: string, sel: Selection) => text.replaceAll("{metal}", BEADS[metalOf(sel)].label);
+export const materialOf = (p: Product, sel: Selection = {}) => fill(p.material, completeSelection(p, sel));
+export const descriptionOf = (p: Product, sel: Selection = {}) => fill(p.description, completeSelection(p, sel));
+
+/** Everything a renderer needs to draw one variant. */
+export interface Look {
+  name: string;
+  category: Category;
+  beads: Bead[];
+  size: number;
+  metal: Bead;
+  disc: boolean;
+  drop: boolean;
+  letter?: string;
+}
+export function lookOf(p: Product, sel: Selection = {}): Look {
+  const full = completeSelection(p, sel);
+  const metal = BEADS[metalOf(full)];
+  return {
+    name: p.name,
+    category: p.category,
+    beads: p.strand.pattern.map((b) => (b === "metal" ? metal : BEADS[b as BeadId])),
+    size: p.strand.size,
+    metal,
+    disc: p.strand.shape === "disc",
+    drop: !!p.strand.drop,
+    letter: full.initial,
+  };
+}
+
+// --- Stacks -------------------------------------------------------------------
 
 export const MAX_STACK = 12;
+export const STACKABLE = PRODUCTS.filter((p) => p.category === "bracelets");
 
-/** Keep only known slugs, cap length. Order (and repeats) are the visitor's. */
+/** Keep only known bracelets, cap length. Order (and repeats) are the visitor's. */
 export function sanitizeStack(input: unknown): string[] {
   if (!Array.isArray(input)) return [];
-  return input.filter((s): s is string => typeof s === "string" && BY_SLUG.has(s)).slice(0, MAX_STACK);
+  return input
+    .map(parseRef)
+    .filter((i): i is Item => i?.product.category === "bracelets")
+    .slice(0, MAX_STACK)
+    .map((i) => i.ref);
 }
 
 export function parseItemsParam(raw: string | string[] | undefined): string[] | null {
@@ -34,12 +226,6 @@ export function parseItemsParam(raw: string | string[] | undefined): string[] | 
   return sanitizeStack(s.split(",").map((x) => x.trim()).filter(Boolean));
 }
 
-export function stackTotal(slugs: string[]): number {
-  return slugs.reduce((sum, s) => sum + (BY_SLUG.get(s)?.price ?? 0), 0);
-}
-
 export function formatPrice(n: number): string {
   return `$${n.toLocaleString("en-US")}`;
 }
-
-export const FEATURED = ["aurelia", "marisol", "celeste-lapis", "luna-moonstone"];

@@ -20,7 +20,7 @@ test("AC4 share link reproduces the same stack in a fresh browser", async ({ pag
   const items = p2.getByTestId("stack-item");
   await expect(items).toHaveCount(3);
   await expect(items.nth(0)).toContainText("Luna Moonstone");
-  await expect(items.nth(1)).toContainText("Verde Jade");
+  await expect(items.nth(1)).toContainText("Verde Aventurine");
   await expect(items.nth(2)).toContainText("Aurelia");
   await expect(p2.getByTestId("stack-total")).toHaveText("$234");
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SettingsForm } from "@/components/settings-form";
 
-export const metadata: Metadata = { title: "AI settings — Elevé" };
+export const metadata: Metadata = { title: "AI settings" };
 
 export default function SettingsPage() {
   return (
@@ -11,7 +11,7 @@ export default function SettingsPage() {
       <p className="mt-5 text-[15px] leading-relaxed text-taupe">
         Styling notes work without a key: they run on the author&apos;s shared key, which is queued and can take a minute or more.
         Paste your own key for instant replies. It is saved only in this browser&apos;s localStorage and sent straight from your
-        browser to the provider — never to our server.
+        browser to the provider, never to our server.
       </p>
       <SettingsForm />
     </section>

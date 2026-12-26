@@ -1,4 +1,6 @@
-import { getBracelet } from "./catalog";
+import { materialOf, parseRef } from "./catalog";
+import { itemsOf } from "./bundles";
+import { BRAND } from "./site";
 
 export interface StylingNote {
   prompt: string;
@@ -14,7 +16,7 @@ export const OCCASIONS = [
 ];
 
 export const SYSTEM_PROMPT =
-  "You are the in-house stylist for Elevé, a luxury atelier of stackable beaded bracelets. Write warm, editorial, specific styling notes. No markdown, no lists, no emojis.";
+  `You are the in-house stylist for ${BRAND}, a luxury atelier of stackable beaded bracelets. Write warm, editorial, specific styling notes. No markdown, no lists, no emojis. Never make claims about durability, water resistance or certification.`;
 
 export function cleanOccasion(raw: string): string {
   const s = raw.replace(/\s+/g, " ").trim().slice(0, 80);
@@ -22,10 +24,7 @@ export function cleanOccasion(raw: string): string {
 }
 
 export function buildPrompt(slugs: string[], occasion: string): string {
-  const pieces = slugs
-    .map((s) => getBracelet(s))
-    .filter(Boolean)
-    .map((b) => `${b!.name} (${b!.material})`);
+  const pieces = itemsOf(slugs).map((i) => `${i.product.name} (${materialOf(i.product, i.sel)})`);
   const list = pieces.length ? pieces.join("; ") : "no bracelets yet — suggest a starting trio from gold-filled, pearl and one stone";
   return `Bracelet stack, wrist order top to bottom: ${list}. Occasion or vibe: ${cleanOccasion(occasion)}. In 3-4 sentences (under 110 words), tell the wearer how to wear this stack for the occasion: which wrist, what to pair it with (neckline, fabric, watch or rings), and one finishing tip. Mention the bracelets by name.`;
 }
@@ -53,7 +52,7 @@ const SEEDED: { match: RegExp; lead: (o: string) => string; close: string }[] = 
     match: /beach|summer|holiday|vacation|resort|pool/i,
     lead: (o) => `For ${o}, the stack should feel sun-warmed and effortless.`,
     close:
-      "Pair it with white linen, a tan and nothing else on the wrist; gold-filled and natural stone are happy near water, so you never need to take it off between swims and supper.",
+      "Pair it with white linen, a tan and nothing else on the wrist. Slip it off before you swim, and back on for supper.",
   },
 ];
 
@@ -63,16 +62,16 @@ const DEFAULT_CLOSE =
 /** Seeded, read-only fallback copy. Always returns elegant non-empty text. */
 export function seededNote(slugs: string[], occasionRaw: string): StylingNote {
   const occasion = cleanOccasion(occasionRaw);
-  const names = slugs.map((s) => getBracelet(s)?.name).filter(Boolean) as string[];
+  const names = slugs.map((s) => parseRef(s)?.product.name).filter(Boolean) as string[];
   const unique = Array.from(new Set(names));
   const tpl = SEEDED.find((t) => t.match.test(occasion));
   const lead = tpl ? tpl.lead(occasion) : `For ${occasion}, this is a stack built to be lived in.`;
   let middle: string;
   if (unique.length === 0) {
     middle =
-      "Begin with Aurelia as your anchor, add Marisol for softness, and finish with one stone — Celeste Lapis for colour or Noir Onyx for edge — so the trio feels collected rather than matched.";
+      "Begin with Aurelia as your anchor, add Marisol for softness, and finish with one stone, Celeste Lapis for colour or Noir Onyx for edge, so the trio feels collected rather than matched.";
   } else if (unique.length === 1) {
-    middle = `${unique[0]} is lovely on its own, but it truly comes alive with a second texture beside it — try a strand of Aurelia gold to frame it.`;
+    middle = `${unique[0]} is lovely on its own, but it truly comes alive with a second texture beside it. Try a strand of Aurelia gold to frame it.`;
   } else {
     const last = unique[unique.length - 1];
     const rest = unique.slice(0, -1).join(", ");
@@ -84,6 +83,6 @@ export function seededNote(slugs: string[], occasionRaw: string): StylingNote {
 
 export function mockNote(slugs: string[], occasionRaw: string): string {
   const occasion = cleanOccasion(occasionRaw);
-  const names = slugs.map((s) => getBracelet(s)?.name).filter(Boolean).join(", ") || "your first piece";
+  const names = slugs.map((s) => parseRef(s)?.product.name).filter(Boolean).join(", ") || "your first piece";
   return `Styled for ${occasion}: lead with ${names}, worn on the left wrist with a bare, sun-kissed neckline. Keep metals warm and let one fine gold ring echo the stack. Finish with a light linen sleeve that stops just above the beads.`;
 }

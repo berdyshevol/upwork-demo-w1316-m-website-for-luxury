@@ -1,0 +1,172 @@
+[
+  {
+    "slug": "aurelia", "name": "Aurelia", "category": "bracelets", "price": 68, "addedOn": "2026-03-02",
+    "material": "3mm {metal} beads",
+    "description": "The foundation piece. Polished 3mm {metal} rounds on a stretch cord, fine enough to wear alone and quiet enough to sit beside anything. Start here, then build outwards.",
+    "strand": { "size": 3, "pattern": ["metal"] },
+    "options": { "finish": ["yellow", "rose", "silver"], "size": ["petite", "classic", "generous", "extended"] },
+    "adjust": { "silver": -14, "extended": 6 },
+    "pairsWith": ["marisol", "celeste-lapis", "solenne"]
+  },
+  {
+    "slug": "marisol", "name": "Marisol", "category": "bracelets", "price": 84, "addedOn": "2026-03-02",
+    "material": "5mm freshwater pearl & {metal} spacers",
+    "description": "Near-round freshwater pearls in a soft cream, each a little different from the next, separated by small {metal} beads that catch the light between them. The natural partner for Aurelia.",
+    "strand": { "size": 5, "pattern": ["pearl", "pearl", "pearl", "pearl", "pearl", "pearl", "metal"] },
+    "options": { "finish": ["yellow", "silver"], "size": ["petite", "classic", "generous", "extended"] },
+    "adjust": { "silver": -8, "extended": 8 },
+    "pairsWith": ["aurelia", "luna-moonstone", "rose-quartz"]
+  },
+  {
+    "slug": "noir-onyx", "name": "Noir Onyx", "category": "bracelets", "price": 58, "addedOn": "2026-04-10",
+    "material": "6mm matte black onyx",
+    "description": "Black onyx with a matte, velvety surface. The 6mm rounds give a stack visual weight and a modern edge, and the stone sits next to gold without competing for attention.",
+    "strand": { "size": 6, "pattern": ["onyx"] },
+    "options": { "size": ["classic", "generous", "extended"] },
+    "adjust": { "extended": 6 },
+    "pairsWith": ["aurelia", "sable-tigers-eye", "duet"]
+  },
+  {
+    "slug": "rose-quartz", "name": "Rosé Quartz", "category": "bracelets", "price": 62, "addedOn": "2026-04-10",
+    "material": "4mm rose quartz with {metal} accents",
+    "description": "Pale rose quartz, polished to a glassy finish and broken every few beads by a glint of {metal}. The pink is muted, closer to blush than candy, so it warms the skin.",
+    "strand": { "size": 4, "pattern": ["rose-quartz", "rose-quartz", "rose-quartz", "rose-quartz", "rose-quartz", "metal"] },
+    "options": { "finish": ["yellow", "rose"], "size": ["petite", "classic", "generous", "extended"] },
+    "adjust": { "extended": 6 },
+    "pairsWith": ["aurelia", "marisol", "luna-moonstone"]
+  },
+  {
+    "slug": "sable-tigers-eye", "name": "Sable Tiger's Eye", "category": "bracelets", "price": 56, "addedOn": "2026-05-18",
+    "material": "4mm honey tiger's eye",
+    "description": "Honey and chestnut tiger's eye, with the moving shimmer the stone is known for. Sable brings warmth and depth to a gold stack, with a linen shirt or an evening watch.",
+    "strand": { "size": 4, "pattern": ["tigers-eye"] },
+    "options": { "size": ["petite", "classic", "generous", "extended"] },
+    "adjust": { "extended": 6 },
+    "pairsWith": ["aurelia", "ivory-heishi", "noir-onyx"]
+  },
+  {
+    "slug": "celeste-lapis", "name": "Celeste Lapis", "category": "bracelets", "price": 72, "addedOn": "2026-05-18",
+    "material": "4mm lapis lazuli & {metal}",
+    "description": "Deep ultramarine lapis lazuli with an occasional {metal} bead. In a stack it is the confident note: one blue bracelet among gold makes the whole wrist look considered.",
+    "strand": { "size": 4, "pattern": ["lapis", "lapis", "lapis", "lapis", "lapis", "lapis", "metal"] },
+    "options": { "finish": ["yellow", "silver"], "size": ["petite", "classic", "generous", "extended"] },
+    "adjust": { "extended": 6 },
+    "pairsWith": ["aurelia", "marisol", "duet"]
+  },
+  {
+    "slug": "ivory-heishi", "name": "Ivory Heishi", "category": "bracelets", "price": 42, "addedOn": "2026-06-05",
+    "material": "6mm ivory clay heishi discs",
+    "description": "Flat clay heishi discs in a warm ivory that recalls sun-bleached shell. Light, tactile and casual, it is the change of texture that keeps polished gold from feeling too precious.",
+    "strand": { "size": 6, "pattern": ["clay"], "shape": "disc" },
+    "options": { "size": ["petite", "classic", "generous"] },
+    "pairsWith": ["aurelia", "verde-jade", "sable-tigers-eye"]
+  },
+  {
+    "slug": "verde-jade", "name": "Verde Aventurine", "category": "bracelets", "price": 78, "addedOn": "2026-06-05",
+    "material": "4mm green aventurine & {metal}",
+    "description": "Soft sage aventurine with a faint inner sparkle, set off by {metal} accents. A quiet, botanical green that echoes linen, olive and stone.",
+    "strand": { "size": 4, "pattern": ["aventurine", "aventurine", "aventurine", "aventurine", "aventurine", "aventurine", "metal"] },
+    "options": { "finish": ["yellow", "silver"], "size": ["petite", "classic", "generous", "extended"] },
+    "adjust": { "silver": -4, "extended": 6 },
+    "pairsWith": ["aurelia", "ivory-heishi", "marisol"]
+  },
+  {
+    "slug": "luna-moonstone", "name": "Luna Moonstone", "category": "bracelets", "price": 88, "addedOn": "2026-07-12",
+    "material": "5mm rainbow moonstone",
+    "description": "Rainbow moonstone with a blue flash that appears only when the light finds it, so the bracelet seems to change through the day. Cool, luminous, and at its best beside pearl.",
+    "strand": { "size": 5, "pattern": ["moonstone"] },
+    "options": { "size": ["petite", "classic", "generous"] },
+    "pairsWith": ["marisol", "aurelia", "ombrine"]
+  },
+  {
+    "slug": "solenne", "name": "Solenne", "category": "bracelets", "price": 96, "addedOn": "2026-10-01",
+    "material": "5mm {metal} beads",
+    "description": "Aurelia's bolder sister. Full 5mm {metal} rounds with a deeper reflection, enough presence to be the only thing on the wrist.",
+    "strand": { "size": 5, "pattern": ["metal"] },
+    "options": { "finish": ["yellow", "rose", "silver"], "size": ["petite", "classic", "generous", "extended"] },
+    "adjust": { "silver": -18, "extended": 8 },
+    "soldOut": [["rose", "petite"]],
+    "pairsWith": ["aurelia", "marisol", "noir-onyx"]
+  },
+  {
+    "slug": "cordelia-initial", "name": "Cordelia Initial", "category": "bracelets", "price": 76, "addedOn": "2026-10-20",
+    "material": "3mm {metal} beads with a letter disc",
+    "description": "A fine 3mm strand in {metal} carrying one small engraved disc. Choose the letter: yours, a child's, or the one you are giving it for.",
+    "strand": { "size": 3, "pattern": ["metal"] },
+    "options": { "finish": ["yellow", "silver"], "initial": "A-Z", "size": ["petite", "classic", "generous", "extended"] },
+    "adjust": { "silver": -12, "extended": 6 },
+    "pairsWith": ["aurelia", "rose-quartz", "marisol"]
+  },
+  {
+    "slug": "grenat", "name": "Grenat", "category": "bracelets", "price": 74, "addedOn": "2026-11-08",
+    "material": "4mm garnet & {metal}",
+    "description": "Dark wine-red garnet that looks almost black until light passes through it, with {metal} accents. The evening strand.",
+    "strand": { "size": 4, "pattern": ["garnet", "garnet", "garnet", "garnet", "garnet", "metal"] },
+    "options": { "finish": ["yellow", "rose"], "size": ["petite", "classic", "generous", "extended"] },
+    "adjust": { "extended": 6 },
+    "pairsWith": ["solenne", "noir-onyx", "aurelia"]
+  },
+  {
+    "slug": "duet", "name": "Duet", "category": "bracelets", "price": 72, "addedOn": "2026-11-08",
+    "material": "4mm gold-filled & sterling silver",
+    "description": "Gold-filled and sterling silver beads, alternating. The piece that lets a silver watch and a gold ring live on the same hand.",
+    "strand": { "size": 4, "pattern": ["yellow", "yellow", "silver", "silver"] },
+    "options": { "size": ["petite", "classic", "generous", "extended"] },
+    "adjust": { "extended": 6 },
+    "pairsWith": ["aurelia", "celeste-lapis", "noir-onyx"]
+  },
+  {
+    "slug": "ombrine", "name": "Ombrine", "category": "bracelets", "price": 86, "addedOn": "2026-08-15",
+    "material": "4mm grey freshwater pearl",
+    "description": "Dove-grey freshwater pearls with a cool, silvery surface. Understated next to white pearl, striking next to black.",
+    "strand": { "size": 4, "pattern": ["grey-pearl"] },
+    "options": { "size": ["petite", "classic", "generous"] },
+    "soldOut": true,
+    "pairsWith": ["marisol", "luna-moonstone", "noir-onyx"]
+  },
+  {
+    "slug": "aurelia-necklace", "name": "Aurelia Necklace", "category": "necklaces", "price": 148, "addedOn": "2026-11-20",
+    "material": "3mm {metal} beads",
+    "description": "The Aurelia strand carried up to the collarbone in {metal}. Wear it alone, or layer two lengths.",
+    "strand": { "size": 3, "pattern": ["metal"] },
+    "options": { "finish": ["yellow", "silver"], "length": ["15in", "17in", "19in"] },
+    "adjust": { "silver": -30, "15in": -8, "19in": 12 },
+    "pairsWith": ["aurelia", "aurelia-hoops", "marisol-choker"]
+  },
+  {
+    "slug": "marisol-choker", "name": "Marisol Choker", "category": "necklaces", "price": 176, "addedOn": "2026-11-20",
+    "material": "5mm freshwater pearl & {metal} spacers",
+    "description": "Cream freshwater pearls worn close to the neck, with {metal} beads between them. The necklace that makes a plain white shirt look decided upon.",
+    "strand": { "size": 5, "pattern": ["pearl", "pearl", "pearl", "pearl", "pearl", "pearl", "metal"] },
+    "options": { "finish": ["yellow", "silver"], "length": ["15in", "17in"] },
+    "adjust": { "silver": -12, "15in": -10 },
+    "pairsWith": ["marisol", "perla-drops", "aurelia-necklace"]
+  },
+  {
+    "slug": "aurelia-hoops", "name": "Aurelia Hoops", "category": "earrings", "price": 92, "addedOn": "2026-12-01",
+    "material": "3mm {metal} beads",
+    "description": "A pair of light hoops strung with 3mm {metal} rounds, made to match the bracelet.",
+    "strand": { "size": 3, "pattern": ["metal"] },
+    "options": { "finish": ["yellow", "silver"] },
+    "adjust": { "silver": -16 },
+    "pairsWith": ["aurelia", "aurelia-necklace", "solenne"]
+  },
+  {
+    "slug": "perla-drops", "name": "Perla Drops", "category": "earrings", "price": 68, "addedOn": "2026-12-01",
+    "material": "6mm freshwater pearl on {metal} hooks",
+    "description": "One freshwater pearl below a short line of {metal} beads. Small enough for the day, enough movement for the evening.",
+    "strand": { "size": 6, "pattern": ["pearl"], "drop": true },
+    "options": { "finish": ["yellow", "silver"] },
+    "adjust": { "silver": -8 },
+    "pairsWith": ["marisol", "marisol-choker", "luna-moonstone"]
+  },
+  {
+    "slug": "filament-ring", "name": "Filament Ring", "category": "rings", "price": 44, "addedOn": "2026-12-08",
+    "material": "2mm {metal} beads",
+    "description": "A single line of 2mm {metal} beads for the finger. Wear three together and it becomes a small stack of its own.",
+    "strand": { "size": 2, "pattern": ["metal"] },
+    "options": { "finish": ["yellow", "rose", "silver"], "ring": ["us5", "us6", "us7", "us8", "us9"] },
+    "adjust": { "silver": -8 },
+    "pairsWith": ["aurelia", "solenne", "aurelia-hoops"]
+  }
+]

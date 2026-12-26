@@ -18,3 +18,4 @@ playwright-report
 /.test-summary.json
 .env.*
 !.env.example
+*.tsbuildinfo

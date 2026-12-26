@@ -1,0 +1,23 @@
+[
+  { "slug": "signature-five", "kind": "stack", "name": "The Signature Five",
+    "pieces": ["aurelia", "marisol", "celeste-lapis", "aurelia", "noir-onyx"],
+    "description": "Gold at the edges, pearl and lapis in the middle, onyx to finish. Five strands that show what a mixed stack can do." },
+  { "slug": "pearl-hour", "kind": "stack", "name": "Pearl Hour",
+    "pieces": ["marisol", "aurelia", "luna-moonstone"],
+    "description": "Cream pearl and moonstone with one line of metal between them. Pale, luminous, easy with white." },
+  { "slug": "olive-grove", "kind": "stack", "name": "Olive Grove",
+    "pieces": ["verde-jade", "aurelia", "ivory-heishi"],
+    "description": "Sage green, gold and matte ivory. A relaxed trio for linen and long lunches." },
+  { "slug": "after-dark", "kind": "stack", "name": "After Dark",
+    "pieces": ["grenat", "solenne", "noir-onyx", "aurelia"],
+    "description": "Garnet and onyx around two weights of gold. Made for a black sleeve pushed up at dinner." },
+  { "slug": "first-stack", "kind": "gift-set", "name": "The First Stack",
+    "pieces": ["aurelia", "rose-quartz"],
+    "description": "A starting pair for someone who does not stack yet: one fine metal strand and one blush of colour." },
+  { "slug": "two-of-us", "kind": "gift-set", "name": "Two of Us",
+    "pieces": ["marisol", "marisol~petite"],
+    "description": "The same pearl bracelet twice, in two sizes. For a mother and daughter, or for the friend who always borrows yours." },
+  { "slug": "her-letter", "kind": "gift-set", "name": "Her Letter",
+    "pieces": ["cordelia-initial", "aurelia-hoops"],
+    "description": "An initial bracelet with matching beaded hoops. Swap the letter to hers before you add it." }
+]

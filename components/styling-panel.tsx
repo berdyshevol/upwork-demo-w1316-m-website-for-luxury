@@ -54,7 +54,7 @@ export function StylingPanel({ items }: { items: string[] }) {
       return seeded();
     }
     if (created.mode === "rate-limited")
-      return seeded("The shared key is busy right now — please try again in a minute. Here are our atelier notes meanwhile.");
+      return seeded("The shared key is busy right now. Please try again in a minute. Here are our atelier notes meanwhile.");
     if (created.mode !== "queued" || !created.id) return seeded("The shared key couldn't take the request, so here are our atelier notes.");
     const started = Date.now();
     while (Date.now() - started < MAX_WAIT_MS) {
@@ -147,7 +147,7 @@ export function StylingPanel({ items }: { items: string[] }) {
         </form>
         <div className="mt-6 text-xs leading-relaxed text-taupe">
           {byok ? (
-            <p>Using your own {providerLabel} key — it stays in this browser and calls the provider directly. <Link href="/settings" className="underline underline-offset-4">Change</Link></p>
+            <p>Using your own {providerLabel} key. It stays in this browser and calls the provider directly. <Link href="/settings" className="underline underline-offset-4">Change</Link></p>
           ) : shared === false ? (
             <p data-testid="byok-hint">{BYOK_HINT} <Link href="/settings" className="text-espresso underline underline-offset-4">Open Settings</Link></p>
           ) : shared ? (
@@ -176,7 +176,7 @@ export function StylingPanel({ items }: { items: string[] }) {
         )}
         {!busy && !result && (
           <div className="flex h-full flex-col justify-center">
-            <p className="font-serif text-2xl italic text-taupe">&ldquo;Your note will appear here — written for your bracelets, your occasion.&rdquo;</p>
+            <p className="font-serif text-2xl italic text-taupe">&ldquo;Your note will appear here, written for your bracelets, your occasion.&rdquo;</p>
           </div>
         )}
       </div>

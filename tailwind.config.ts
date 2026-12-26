@@ -8,7 +8,7 @@ export default {
         ivory: "#F7F3EC",
         linen: "#EFE8DC",
         sand: "#D9CDB8",
-        taupe: "#8C7B6B",
+        taupe: "#6F6053",
         espresso: "#2B231D",
         gold: "#B08D57",
         sage: "#8A9A86",

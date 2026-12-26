@@ -9,7 +9,7 @@ test("AC2 add and remove update total instantly and survive a reload", async ({ 
 
   // Scenario 1: browse catalog, open detail, add it + two others
   await page.goto("/shop");
-  await page.getByTestId("product-card").filter({ hasText: "Aurelia" }).click();
+  await page.getByTestId("product-card").first().getByRole("link").click();
   await page.getByRole("button", { name: "Add to stack" }).click();
   await expect(page.getByText("Added to your stack")).toBeVisible();
   await expect(page.getByTestId("stack-count")).toHaveText("1");

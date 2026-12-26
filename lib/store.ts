@@ -1,27 +1,18 @@
 import { cookies } from "next/headers";
-import { sanitizeStack } from "./catalog";
-import { encodeStack, STACK_COOKIE, STACK_MAX_AGE } from "./stack-cookie";
+import { COOKIES, decodeCart, decodeGift, decodeOrder, decodeStack, decodeWishlist, type Order, type ShopState } from "./shop-state";
 
-// Visitor state lives in a cookie (ADR 0001) — never in server memory.
-export async function readStack(): Promise<string[]> {
-  const raw = (await cookies()).get(STACK_COOKIE)?.value;
-  if (!raw) return [];
-  try {
-    return sanitizeStack(JSON.parse(decodeURIComponent(raw)));
-  } catch {
-    return [];
-  }
+/** The visitor's saved state, for the first render. The browser writes these cookies itself. */
+export async function readShop(): Promise<ShopState> {
+  const jar = await cookies();
+  const raw = (k: keyof typeof COOKIES) => jar.get(COOKIES[k])?.value;
+  return {
+    cart: decodeCart(raw("cart")),
+    stack: decodeStack(raw("stack")),
+    wishlist: decodeWishlist(raw("wishlist")),
+    gift: decodeGift(raw("gift")),
+  };
 }
 
-/** ONLY callable from a server action or route handler. Not httpOnly: the
- *  configurator also writes it synchronously from the browser. Holds slugs only. */
-export async function writeStack(slugs: string[]): Promise<string[]> {
-  const clean = sanitizeStack(slugs);
-  (await cookies()).set(STACK_COOKIE, encodeStack(clean), {
-    path: "/",
-    httpOnly: false,
-    sameSite: "lax",
-    maxAge: STACK_MAX_AGE,
-  });
-  return clean;
+export async function readOrder(): Promise<Order | null> {
+  return decodeOrder((await cookies()).get(COOKIES.order)?.value);
 }

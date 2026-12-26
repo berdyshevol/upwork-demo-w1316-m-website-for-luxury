@@ -5,7 +5,7 @@ for (const vp of [
   { name: "phone", width: 375, height: 812 },
   { name: "desktop", width: 1440, height: 900 },
 ]) {
-  test(`AC1 catalog and product detail render with luxury styling on ${vp.name}`, async ({ page }) => {
+  test(`AC1 catalog and product detail render at ${vp.name} width`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
 
     await page.goto("/");
@@ -14,7 +14,7 @@ for (const vp of [
 
     await page.goto("/shop");
     const cards = page.getByTestId("product-card");
-    await expect(cards).toHaveCount(9);
+    await expect(cards).toHaveCount(19);
     const first = cards.first();
     await expect(first.getByTestId("product-name")).toHaveText("Aurelia");
     await expect(first.getByTestId("product-material")).toContainText("gold");
@@ -31,7 +31,7 @@ for (const vp of [
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
 
-    await first.click();
+    await first.getByRole("link").click();
     await expect(page).toHaveURL(/\/product\/aurelia$/);
     await expect(page.getByRole("heading", { level: 1, name: "Aurelia" })).toBeVisible();
     await expect(page.getByTestId("product-description")).toContainText("gold-filled");
