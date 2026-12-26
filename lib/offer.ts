@@ -13,15 +13,17 @@ export interface Offer {
   size: string;
   soldOut: boolean;
   canAdd: boolean;
-  /** The size is settled by the saved wrist. */
+  /** The size is settled by the wrist. */
   sized: boolean;
+  /** `size` is worth saying even where the page has already named the wrist: a loose fit, or none. */
+  odd: boolean;
 }
 export function offerOf(p: Product, sel: Selection, wrist: number | null): Offer {
   const fit = wrist !== null && p.options.size ? fitFor(p, wrist) : null, mine = inSize(p, sel, wrist);
   const { min, max } = priceRange(p, sel.finish ? { finish: sel.finish } : {});
   const soldOut = p.soldOut === true, inStock = isAvailable(p, mine);
   return {
-    sel: mine, soldOut, sized: !!fit,
+    sel: mine, soldOut, sized: !!fit, odd: !!fit && !soldOut && (fit.size === null || fit.loose || !inStock),
     price: fit ? priceOf(p, mine) : min,
     from: !fit && min !== max,
     canAdd: fit ? fit.size !== null && inStock : !soldOut,

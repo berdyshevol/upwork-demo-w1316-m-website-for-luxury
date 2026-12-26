@@ -177,7 +177,8 @@ export async function mount(canvas: HTMLCanvasElement, first: LiveState, opts: L
   const follow = () => { if (touch && !calm && visible) { lightTo = REST + Math.max(-0.5, Math.min(0.5, scrollY / 620)); wake(); } };
   const tasks = new AbortController(), listen = { signal: tasks.signal };
   const watchSize = new ResizeObserver(resize);
-  const watchScreen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { follow(); wake(); } }, { rootMargin: "40px" });
+  // Out and in again can arrive together: only the last word is true, or a stage on screen would stand still.
+  const watchScreen = new IntersectionObserver((seen) => { visible = seen.at(-1)!.isIntersecting; if (visible) { follow(); wake(); } }, { rootMargin: "40px" });
 
   function stop() {
     if (stopped) return;

@@ -247,14 +247,14 @@ test("phone footer: short, with links a thumb can hit", async ({ page, baseURL, 
   }
 });
 
-test("cards: a proper Add button, level across every row", async ({ page, baseURL }) => {
+test("cards: Add is easy to hit and level across every row", async ({ page, baseURL }) => {
   for (const wrist of [0, 40]) {
     if (wrist) await saveWrist(page, baseURL, wrist);
     await page.goto("/shop/bracelets");
-    const seen = await page.getByRole("button", { name: /^Quick add / }).evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return { card: Math.round(b.closest("article")!.getBoundingClientRect().top), y: Math.round(r.top), h: r.height, text: b.textContent, border: getComputedStyle(b).borderTopWidth }; }));
+    const seen = await page.getByRole("button", { name: /^Quick add / }).evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return { card: Math.round(b.closest("article")!.getBoundingClientRect().top), y: Math.round(r.top), h: r.height, text: b.textContent, line: getComputedStyle(b).textDecorationLine }; }));
     expect(seen.length).toBeGreaterThan(10);
     for (const b of seen) {
-      expect(b).toMatchObject({ text: "Add", border: "1px" });
+      expect(b).toMatchObject({ text: "Add", line: "underline" });
       expect(b.h).toBeGreaterThanOrEqual(44);
       expect(b.y).toBe(seen.find((o) => o.card === b.card)!.y);
     }
@@ -272,7 +272,8 @@ test("gifts are not sized by the visitor's own wrist, and always ask", async ({ 
   await marisol.getByRole("button", { name: "Quick add Marisol" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Which size?")).toBeVisible();
-  await expect(dialog.getByRole("radio", { name: "Classic" })).toBeChecked();
+  await expect(dialog.locator("input:checked")).toHaveCount(0);
+  await dialog.getByText("Classic", { exact: true }).click();
   await dialog.getByRole("button", { name: "Add to bag, $84" }).click();
   await expect(drawer(page).getByTestId("cart-line")).toContainText("Classic");
 });

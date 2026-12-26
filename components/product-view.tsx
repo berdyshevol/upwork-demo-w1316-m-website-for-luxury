@@ -24,7 +24,7 @@ export function ProductView({ product: p, initial }: { product: Product; initial
   const buy = useRef<HTMLDivElement>(null);
   const [bar, setBar] = useState(false);
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => setBar(!e.isIntersecting && e.boundingClientRect.top < 0));
+    const io = new IntersectionObserver((seen) => { const e = seen.at(-1)!; setBar(!e.isIntersecting && e.boundingClientRect.top < 0); });
     io.observe(buy.current!);
     return () => io.disconnect();
   }, []);

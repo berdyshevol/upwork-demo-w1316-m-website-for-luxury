@@ -5,9 +5,10 @@ export const RECIPIENTS = [
   { id: "friend", title: "For a best friend", line: "Her letter, or the colour she always wears.", picks: ["cordelia-initial", "rose-quartz", "celeste-lapis", "duet"] },
   { id: "bridesmaids", title: "For bridesmaids", line: "Soft tones that suit every dress in the line.", picks: ["rose-quartz", "luna-moonstone", "verde-jade", "aurelia-hoops"] },
 ];
+/** Priced and sized for somebody else, whatever wrist the buyer has saved. */
 export const BUDGETS = [
-  { href: "/shop?price=under-50", label: "Under $50" },
-  { href: "/shop?price=50-75", label: "$50 to $75" },
-  { href: "/shop?price=75-100", label: "$75 to $100" },
-  { href: "/shop?price=over-100", label: "$100 and over" },
+  { href: "/shop?for=gift&price=under-50", label: "Under $50" },
+  { href: "/shop?for=gift&price=50-75", label: "$50 to $75" },
+  { href: "/shop?for=gift&price=75-100", label: "$75 to $100" },
+  { href: "/shop?for=gift&price=over-100", label: "$100 and over" },
 ];

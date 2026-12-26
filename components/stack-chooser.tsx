@@ -48,7 +48,7 @@ export function StackChooser() {
           <fieldset className="choose">
             <legend className="sr-only">Choose a stack</legend>
             {STACKS.map((s) => (
-              <label key={s.slug} className={cn("flex min-h-12 cursor-pointer items-center font-serif text-name-lg underline decoration-transparent decoration-1 underline-offset-[0.16em] transition-colors duration-fast lg:min-h-[4.25rem]", "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-lacquer", s.slug === slug ? "text-ink decoration-ink" : "text-soft hover:text-ink")}>
+              <label key={s.slug} className={cn("flex min-h-12 cursor-pointer items-center font-serif text-name-lg underline decoration-transparent decoration-1 underline-offset-[0.16em] transition-colors duration-fast lg:min-h-[4.25rem]", "focus-inside", s.slug === slug ? "text-ink decoration-ink" : "text-soft hover:text-ink")}>
                 <input type="radio" name="stack" value={s.slug} checked={s.slug === slug} onChange={() => { setSeen(true); setSlug(s.slug); }} className="sr-only" />
                 {s.name}
               </label>

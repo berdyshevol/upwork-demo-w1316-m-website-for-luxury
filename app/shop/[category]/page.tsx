@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CATEGORIES, PRODUCTS, type Category } from "@/lib/catalog";
-import { Page } from "@/components/page";
-import { ShopView } from "@/components/shop-view";
+import { ShopPage } from "@/components/shop-page";
 
 type Props = { params: Promise<{ category: string }> };
 const find = (id: string) => (Object.hasOwn(CATEGORIES, id) ? CATEGORIES[id as Category] : null);
@@ -16,5 +15,5 @@ export default async function CategoryPage({ params }: Props) {
   const { category } = await params;
   const c = find(category);
   if (!c) notFound();
-  return <Page title={c.label} intro={c.intro}><ShopView key={category} products={PRODUCTS.filter((p) => p.category === category)} /></Page>;
+  return <ShopPage title={c.label} href={`/shop/${category}`} products={PRODUCTS.filter((p) => p.category === category)} />;
 }

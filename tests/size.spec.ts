@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
-import { BEADS } from "../lib/beads";
+import { BEADS, BEAD_IDS } from "../lib/beads";
 import { BUNDLES } from "../lib/bundles";
 import { getProduct, isAvailable, makeRef, optionsOf, priceOf, PRODUCTS, STACKABLE } from "../lib/catalog";
 import { LOOKS } from "../components/mandrel/looks";
-import { bigSetSrcSet, cardSrcSet, detailSrc, LINES, lineSrcSet, LOOSE_STRANDS, MENU_LINES, pictureId, setSrcSet, stagePicture, stageSrcSet } from "../lib/renders";
+import { beadSrc, bigSetSrcSet, leadSrcSet, detailSrc, LINES, lineSrcSet, LOOSE_STRANDS, MENU_LINES, pictureId, setSrcSet, stagePicture, stageSrcSet } from "../lib/renders";
 import { beadCount, cleanWrist, fitFor, sizeOfWrist, startWrist, WRIST } from "../lib/wrist";
 import { sizeForWrist } from "../lib/options";
 
@@ -97,10 +97,11 @@ test("the wrist is remembered: reload, other bracelets, quick add, size guide", 
   await page.goto("/size-guide");
   await expect(page.getByTestId("size-advice")).toHaveText("6⅝ in wrist: Extended");
   await page.goto("/shop/bracelets");
-  await expect(page.getByTestId("card-size").first()).toHaveText("Your size, Extended");
+  await expect(page.getByTestId("count-line")).toContainText(/priced for your 6⅝ in wrist|your size/);
   await expect(page.getByTestId("product-price").first()).toHaveText("$74");
   await expect(page.getByTestId("product-card").filter({ hasText: "Ivory Heishi" })).toContainText("Not made in Extended");
   await page.getByRole("button", { name: "Quick add Aurelia in Extended" }).click();
+  await page.getByRole("button", { name: /^View bag/ }).click();
   await expect(drawer(page).getByTestId("cart-line")).toContainText("Extended");
   // The server knows it too: the first HTML already shows the size
   expect(await (await page.request.get("/product/aurelia")).text()).toContain("6⅝");
@@ -197,10 +198,11 @@ test("every bead has a material, and every picture the shop can ask for is commi
       for (const letter of optionsOf(p).find((o) => o.id === "initial")?.values ?? [undefined]) {
         const sel = { finish: finish?.id, initial: letter?.id };
         expect(makeRef(p, sel)).toBeTruthy();
-        add(cardSrcSet(p, sel));
+        add(leadSrcSet(p, sel)); // the card sizes, and the large one for a piece shown alone
         if (p.category === "bracelets") { add(stageSrcSet(stagePicture(p, sel), "phone")); add(stageSrcSet(stagePicture(p, sel), "desk")); }
         else files.add(detailSrc(p, sel));
       }
+  for (const id of BEAD_IDS) files.add(beadSrc(id));
   for (const b of BUNDLES) add(b.kind === "stack" ? bigSetSrcSet(b.slug) : setSrcSet(b.slug));
   for (const slug of LOOSE_STRANDS) for (const view of ["desk", "phone"] as const) { expect(LINES[view].widths).toHaveLength(2); add(lineSrcSet(pictureId(getProduct(slug)!), view)); }
   for (const id of Object.values(MENU_LINES)) add(lineSrcSet(id, "crop"));

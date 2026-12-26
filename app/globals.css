@@ -19,6 +19,8 @@ h3 { @apply font-medium; }
 
 ::selection { background: #0C2F28; color: #F3F4F2; }
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid #0C2F28; outline-offset: 3px; }
+/* A label drawn as a button shows the focus of the real control inside it. */
+.focus-inside:has(:focus-visible) { outline: 2px solid #0C2F28; outline-offset: 2px; }
 :where(.on-lacquer) :where(a, button):focus-visible { outline-color: #F3F4F2; }
 
 @layer components {
@@ -28,6 +30,11 @@ h3 { @apply font-medium; }
   .nav-link > :first-child { @apply underline decoration-transparent decoration-1 underline-offset-8 transition-colors duration-fast; }
   .nav-link[aria-current] > :first-child { @apply decoration-ink; }
   @media (hover: hover) { .nav-link:hover > :first-child { @apply decoration-ink; } }
+  /* A bead from the tray, --b wide. The picture is twice that, with its shadow, and the bead sits a little above and left of its middle. */
+  .bead { position: relative; display: block; flex: none; width: var(--b); height: var(--b); }
+  .bead > img { position: absolute; max-width: none; width: calc(var(--b) * 2); height: calc(var(--b) * 2); left: calc(var(--b) * -0.448); top: calc(var(--b) * -0.415); pointer-events: none; }
+  .bare-scroll { scrollbar-width: none; }
+  .bare-scroll::-webkit-scrollbar { display: none; }
   .stage {
     background: radial-gradient(closest-side at 55% 50%, #F1F2F0, #E3E5E3);
     touch-action: pan-y;
@@ -49,9 +56,17 @@ h3 { @apply font-medium; }
 @keyframes appear { from { opacity: 0 } }
 @keyframes drawer-right { from { transform: translateX(100%) } }
 @keyframes drawer-left { from { transform: translateX(-100%) } }
+@keyframes drawer-bottom { from { transform: translateY(100%) } }
 .appear { animation: appear var(--state) ease-out; }
 .drawer-right { animation: drawer-right var(--drawer) cubic-bezier(0.32, 0.72, 0, 1); }
 .drawer-left { animation: drawer-left var(--drawer) cubic-bezier(0.32, 0.72, 0, 1); }
+.drawer-bottom { animation: drawer-bottom var(--drawer) cubic-bezier(0.32, 0.72, 0, 1); }
+@media (max-width: 639px) { .sheet { animation: drawer-bottom var(--drawer) cubic-bezier(0.32, 0.72, 0, 1); } }
+
+/* Collection pages: what has the focus is never under the count line at the top or the bag bar at the bottom. */
+html:has([data-count-line]) { scroll-padding-top: 7.5rem; }
+html:has([data-bag-bar]) { scroll-padding-bottom: 6rem; }
+body:has([data-bag-bar]) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

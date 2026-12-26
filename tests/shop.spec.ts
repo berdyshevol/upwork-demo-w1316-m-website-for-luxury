@@ -3,45 +3,53 @@ import { test, expect, type Page } from "@playwright/test";
 const names = (page: Page) => page.getByTestId("product-card").getByTestId("product-name").allInnerTexts();
 const drawer = (page: Page) => page.getByTestId("cart-drawer");
 
-test("collection: filters narrow the grid, live in the URL, survive a reload and clear", async ({ page }) => {
+/** Sort and filter unfolds in the page on a desktop and is a sheet on a phone; the choices are the same. */
+const panel = async (page: Page, isMobile: boolean) => {
+  await page.getByRole("button", { name: /^Sort and filter/ }).click();
+  return isMobile ? page.getByRole("dialog", { name: "Sort and filter" }) : page.getByRole("region", { name: "Sort and filter" });
+};
+
+test("collection: filters narrow the grid, live in the URL, survive a reload and clear", async ({ page, isMobile }) => {
   await page.goto("/shop/bracelets");
   const cards = page.getByTestId("product-card");
   await expect(cards).toHaveCount(14);
 
-  await page.getByRole("button", { name: "Filter" }).click();
-  await page.getByRole("checkbox", { name: /^Pearl/ }).check();
-  await page.getByRole("button", { name: "View 2 pieces" }).click();
+  const filters = await panel(page, isMobile);
+  await filters.getByRole("checkbox", { name: /^Pearl/ }).check();
+  await filters.getByRole("checkbox", { name: /^Grey pearl/ }).check();
+  if (isMobile) await page.getByRole("button", { name: "View 2 pieces" }).click();
   await expect(cards).toHaveCount(2);
-  await expect(page).toHaveURL(/material=pearl/);
+  await expect(page).toHaveURL(/stone=pearl,grey-pearl/);
 
   await page.reload();
   await expect(cards).toHaveCount(2);
-  await page.getByRole("button", { name: "Remove filter Pearl" }).click();
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(cards).toHaveCount(14);
   await expect(page).toHaveURL(/\/shop\/bracelets$/);
 
   // Filters combine: every shown number matches what the grid then shows
-  await page.goto("/shop?type=bracelets&colour=blue,green&size=petite");
+  await page.goto("/shop?type=bracelets&stone=lapis,aventurine&size=petite");
   expect(await names(page)).toEqual(["Celeste Lapis", "Verde Aventurine"]);
-  await page.goto("/shop?type=rings&material=pearl");
-  await expect(page.getByText("Nothing matches all of that")).toBeVisible();
-  await page.getByRole("button", { name: "Clear the filters" }).click();
+  await page.goto("/shop?type=rings&stone=pearl");
+  await expect(page.getByText("Nothing with pearl")).toBeVisible();
+  await page.getByRole("button", { name: "Clear everything" }).click();
   await expect(cards).toHaveCount(19);
 });
 
-test("collection: sorting by price and name, kept in the URL", async ({ page }) => {
+test("collection: sorting by price and name, kept in the URL", async ({ page, isMobile }) => {
   await page.goto("/shop");
-  await page.getByLabel("Sort").selectOption("price-asc");
+  const sort = await panel(page, isMobile), by = (name: string) => sort.getByRole("radio", { name }).check(), first = page.getByTestId("product-name").first();
+  await by("Price, low to high");
   await expect(page).toHaveURL(/sort=price-asc/);
-  await expect(page.getByTestId("product-name").first()).toHaveText("Filament Ring");
+  await expect(first).toHaveText("Ivory Heishi");
   const prices = (await page.getByTestId("product-price").allInnerTexts()).map((t) => Number(t.replace("$", "")));
   expect(prices.at(-1)).toBeGreaterThan(100);
-  await page.getByLabel("Sort").selectOption("price-desc");
-  await expect(page.getByTestId("product-name").first()).toHaveText("Marisol Choker");
-  await page.getByLabel("Sort").selectOption("newest");
-  await expect(page.getByTestId("product-name").first()).toHaveText("Filament Ring");
-  await page.getByLabel("Sort").selectOption("name");
-  await expect(page.getByTestId("product-name").first()).toHaveText("Aurelia");
+  await by("Price, high to low");
+  await expect(first).toHaveText("Marisol Choker");
+  await by("Newest");
+  await expect(first).toHaveText("Filament Ring");
+  await by("Name, A to Z");
+  await expect(first).toHaveText("Aurelia");
   const sorted = await names(page);
   expect(sorted).toEqual([...sorted].sort((a, b) => a.localeCompare(b)));
 });
@@ -113,6 +121,8 @@ test("quick add asks for the size", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await dialog.getByText("Petite", { exact: true }).click();
   await dialog.getByRole("button", { name: /^Add to bag/ }).click();
+  await expect(drawer(page)).toBeHidden(); // the collection stays open for the next piece
+  await page.getByRole("button", { name: /^View bag/ }).click();
   await expect(drawer(page).getByTestId("cart-line")).toContainText("Petite");
 });
 

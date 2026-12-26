@@ -1,5 +1,6 @@
 import { beadBatch, beadList, camera, createStage, kit, letterTexture, newOn, wristX, type Shot, type Strand } from "../components/mandrel/engine";
 import { BALL_VS, beadFS, discVS } from "../components/mandrel/shaders";
+import { METAL } from "../components/mandrel/looks";
 import { SHOTS } from "../components/mandrel/shots";
 import type { BeadId } from "../lib/beads";
 import type { StrandSpec } from "../lib/strand";
@@ -9,15 +10,16 @@ import type { StrandSpec } from "../lib/strand";
 const PAGE = [0.79, 0.805, 0.79], MAX = 3000, LIGHT = -0.55;
 type V3 = [number, number, number];
 
-export interface Piece { kind: "bracelets" | "necklaces" | "rings" | "hoops" | "drops" | "line"; strands: (StrandSpec & { n: number })[]; metal: BeadId }
+export interface Piece { kind: "bracelets" | "necklaces" | "rings" | "hoops" | "drops" | "line" | "bead"; strands: (StrandSpec & { n: number })[]; metal: BeadId }
 
 const SHADOW_VS = `#version 300 es
 precision highp float;layout(location=0) in vec2 aP;uniform mat4 uVP;out vec3 vP;void main(){vP=vec3(aP.x,0.,aP.y);gl_Position=uVP*vec4(vP,1.);}`;
-// Contact shadow: every bead blocks part of the sky and part of the lamp.
+// Contact shadow: every bead blocks part of the sky and part of the lamp. Thin discs stand several to a
+// bead's width, so each of them counts for its own thickness only (a negative radius says so).
 const SHADOW_FS = `#version 300 es
-precision highp float;precision highp sampler2D;in vec3 vP;uniform sampler2D uAll;uniform int uN;uniform float uR,uLight,uLine;out vec4 o;
+precision highp float;precision highp sampler2D;in vec3 vP;uniform sampler2D uAll;uniform int uN;uniform float uR,uLight,uLine,uThin;out vec4 o;
 void main(){vec3 K=normalize(vec3(sin(uLight)*.85,.95,cos(uLight)*.85));float sky=1.,lamp=1.,d0=1e9;
-for(int i=0;i<uN;i++){vec4 s=texelFetch(uAll,ivec2(i,0),0);vec3 q=s.xyz-vP;float l2=dot(q,q),l=sqrt(l2);d0=min(d0,l);sky*=1.-.46*clamp(q.y/l,0.,1.)*min(1.,s.w*s.w/l2);
+for(int i=0;i<uN;i++){vec4 s=texelFetch(uAll,ivec2(i,0),0);float thin=s.w<0.?uThin:1.;s.w=abs(s.w);vec3 q=s.xyz-vP;float l2=dot(q,q),l=sqrt(l2);d0=min(d0,l);sky*=pow(1.-.46*clamp(q.y/l,0.,1.)*min(1.,s.w*s.w/l2),thin);
 float b=dot(q,K);if(b>0.){float m=sqrt(max(l2-b*b,0.))/s.w,soft=b/s.w*.32;lamp=min(lamp,mix(.30,1.,smoothstep(.75-soft,1.15+soft,m))+min(.7,soft*.16));}}
 float a=1.-mix(1.,sky,.72)*mix(1.,min(1.,lamp),.34);a*=uLine>0.?smoothstep(uLine,uLine*.42,abs(vP.z)):smoothstep(uR,uR*.55,length(vP.xz));o=vec4(vec3(.012,.030,.026)*a,a);}`;
 
@@ -83,7 +85,15 @@ function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<
     return;
   }
   const s = piece.strands[0];
-  if (piece.kind === "line") {
+  if (piece.kind === "bead") {
+    // One bead for the tray, its hole turned to the table; tiger's eye lies along its bands. Clay is a flat disc, so a few stand together with a face to the front.
+    if (!s.disc) { list.axis.set(s.beads[0] === "tigers-eye" ? [1, 0, 0, 0] : [0, 0.79, -0.61, 0], list.add(0, s.r, 0, s.r, s.beads[0], 1) * 4); return; }
+    const t: V3 = [0.5, 0.2, 0.84];
+    for (let i = 0; i < 3; i++) list.axis.set([...t, 0.42], list.add(...(t.map((v) => v * (i - 1) * 0.92).map((v, c) => (c === 1 ? v + s.r : v)) as V3), s.r * 0.86, "clay", i) * 4);
+    small.add(t[0] * 1.34, t[1] * 1.34 + s.r, t[2] * 1.34, 0.34, "onyx", 0);
+    small.axis.set([...t, 0], 0);
+    link(0, false);
+  } else if (piece.kind === "line") {
     // Loose on the bench: a straight run with the faint wander a real cord has.
     const L = s.n * s.pitch;
     along((t) => { const x = (t - 0.5) * L; return [x, s.r, 0.5 * Math.sin(x * 0.021 + s.r) + 0.18 * Math.sin(x * 0.067 + s.pitch * 2)]; }, s.n, s, 0, 0.99999);
@@ -109,8 +119,10 @@ function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<
   }
 }
 
+/** A tray picture is twice as wide as the 4.8 mm bead in it, so the shadow ends well inside. */
+const BEAD_MM = 9.6;
 const table = (mm: number, y: number, near = false): Shot => ({ w: 1, h: 1, mm, target: [0, y, near ? 0 : 0], yaw: 0.16, pitch: near ? 0.5 : 0.62, sx: 0, sy: 0, px: 0.5, py: 0.5 });
-const CARD: Record<Piece["kind"], Shot> = { bracelets: table(76, 1.5), necklaces: table(178, 0), rings: table(38, 1), hoops: { ...table(82, 16), pitch: 0.28 }, drops: { ...table(46, 11.5), pitch: 0.28 }, line: { ...table(150, 2.4), yaw: 0, pitch: 0.95 } };
+const CARD: Record<Piece["kind"], Shot> = { bracelets: table(76, 1.5), necklaces: table(178, 0), rings: table(38, 1), hoops: { ...table(82, 16), pitch: 0.28 }, drops: { ...table(46, 11.5), pitch: 0.28 }, line: { ...table(150, 2.4), yaw: 0, pitch: 0.95 }, bead: { ...table(BEAD_MM, 1.9), target: [0.25, 1.9, 0], yaw: 0 } };
 
 let shared: Awaited<ReturnType<typeof tableScene>> | null = null;
 async function tableScene(canvas: HTMLCanvasElement, font: string) {
@@ -149,6 +161,7 @@ async function tableScene(canvas: HTMLCanvasElement, font: string) {
     gl.bindTexture(gl.TEXTURE_2D, all);
     const n = list.n + small.n, everything = new Float32Array(n * 4);
     everything.set(list.pos.subarray(0, list.n * 4));
+    for (let i = 0; i < list.n; i++) if (list.axis[i * 4 + 3] > 0 && list.col[i * 4 + 3] !== METAL) everything[i * 4 + 3] *= -1;
     everything.set(small.pos.subarray(0, small.n * 4), list.n * 4);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, n, 1, 0, gl.RGBA, gl.FLOAT, everything);
     gl.useProgram(shade.p);
@@ -156,7 +169,9 @@ async function tableScene(canvas: HTMLCanvasElement, font: string) {
     gl.uniform1i(shade.u.uAll, 0);
     gl.uniform1i(shade.u.uN, n);
     gl.uniform1f(shade.u.uLight, LIGHT);
-    gl.uniform1f(shade.u.uR, shot.mm * (detail ? 9 : 0.52));
+    gl.uniform1f(shade.u.uR, shot.mm * (detail ? 9 : piece.kind === "bead" ? 0.46 : 0.52));
+    const flat = piece.strands.find((s) => s.disc);
+    gl.uniform1f(shade.u.uThin, flat && piece.kind !== "bead" ? (1.6 * flat.pitch) / (flat.r * 2) : 1);
     gl.uniform1f(shade.u.uLine, strip ? 7.4 : 0); // gone before the edge, so rows never show a band between them
     gl.depthMask(false);
     gl.bindVertexArray(quad);

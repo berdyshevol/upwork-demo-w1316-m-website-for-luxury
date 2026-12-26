@@ -3,7 +3,7 @@
 //
 //   node scripts/render-stills.mjs            all pictures
 //   node scripts/render-stills.mjs marisol    only those whose name contains "marisol"
-//   node scripts/render-stills.mjs stage/     only one kind: card/, detail/, set/, stage/ or line/
+//   node scripts/render-stills.mjs stage/     only one kind: card/, bead/, detail/, set/, stage/ or line/
 //
 // The deployment never runs this. `pnpm test` fails if a picture is missing.
 import fs from "node:fs";
@@ -34,7 +34,7 @@ const jobs = await tab.evaluate(async () => {
     const values = (id) => optionsOf(p).find((o) => o.id === id)?.values.map((v) => v.id) ?? [undefined];
     for (const finish of values("finish")) for (const initial of values("initial")) {
       const ref = makeRef(p, { finish, initial }), id = pictureId(p, { finish, initial });
-      out.push({ kind: "card", id, refs: [ref] });
+      out.push({ kind: "card", id, refs: [ref], lead: !initial });
       if (p.category === "bracelets") out.push({ kind: "stage", id, refs: [ref], wrist: 48, small: !!initial });
       else out.push({ kind: "detail", id, refs: [ref] });
     }
@@ -48,6 +48,9 @@ const jobs = await tab.evaluate(async () => {
     const p = PRODUCTS.find((x) => id.startsWith(x.slug)), finish = id.slice(p.slug.length + 1);
     out.push({ kind: "line", id, refs: [makeRef(p, { finish })], view: "crop" });
   }
+  // One bead of each material, for the tray above the collection.
+  const { BEADS } = await import("/lib/beads.ts");
+  for (const id of Object.keys(BEADS)) out.push({ kind: "bead", id });
   return out;
 });
 
@@ -57,6 +60,10 @@ const draw = (job, view, px) => tab.evaluate(async ([job, view, px, font]) => {
   if (job.kind === "stage") {
     const { strandOf } = await import("/lib/strand.ts"), { parseRef } = await import("/lib/catalog.ts");
     return S.poster(job.refs.map((r, i) => { const { product, sel } = parseRef(r); return strandOf(product, sel, `${i}`); }), view, px, job.wrist, font);
+  }
+  if (job.kind === "bead") {
+    const disc = job.id === "clay", r = 2.4;
+    return S.card({ kind: "bead", metal: "yellow", strands: [{ key: "", r, pitch: disc ? 1 : r * 2, disc, beads: [job.id], counts: [], n: 1 }] }, px, font);
   }
   const { pieceOf } = await import("/lib/renders.ts"), { parseRef } = await import("/lib/catalog.ts");
   if (job.kind === "line") {
@@ -87,10 +94,13 @@ for (const job of jobs.filter((j) => `${j.kind}/${j.id}`.includes(only))) {
   } else if (job.kind === "line") {
     const { widths } = LINES[job.view], png = await draw(job, job.view, widths[0] * (job.view === "desk" ? 1.5 : 2));
     for (const w of widths) await save(png, w, `line/${job.id}-${job.view}-${w}.webp`, 78);
+  } else if (job.kind === "bead") {
+    await save(await draw(job, null, 1152), 192, `bead/${job.id}.webp`, 86, 100);
   } else {
-    const png = await draw(job, null, 1920);
+    const png = await draw(job, null, job.lead ? 2880 : 1920);
     if (job.kind === "detail") await save(png, 960, `detail/${job.id}.webp`, 82);
     else for (const w of [360, 480, 960]) await save(png, w, `${job.kind}/${job.id}-${w}.webp`, w === 960 ? 82 : 76);
+    if (job.lead) await save(png, 1440, `card/${job.id}-1440.webp`, 80); // a piece shown alone, over half the page
     if (job.big) await save(await draw(job, null, 3200), 1600, `set/${job.id}-1600.webp`, 80); // the large one on the home page
   }
 }

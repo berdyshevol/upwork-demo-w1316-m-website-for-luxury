@@ -13,6 +13,10 @@ export function pictureId(p: Product, sel: Selection = {}): string {
 export const CARD_WIDTHS = [360, 480, 960] as const;
 const widths = (path: string) => CARD_WIDTHS.map((w) => `${path}-${w}.webp ${w}w`).join(", ");
 export const cardSrcSet = (p: Product, sel: Selection) => widths(`/renders/card/${pictureId(p, sel)}`);
+/** A piece shown alone may fill half a wide screen, so it has a larger file too. Not one for every letter: that adds up. */
+export const leadSrcSet = (p: Product, sel: Selection) => cardSrcSet(p, sel) + (p.options.initial ? "" : `, /renders/card/${pictureId(p, sel)}-1440.webp 1440w`);
+/** One bead of a material, 192 px square with the bead at half its width. */
+export const beadSrc = (id: BeadId) => `/renders/bead/${id}.webp`;
 export const detailSrc = (p: Product, sel: Selection) => `/renders/detail/${pictureId(p, sel)}.webp`;
 export const setSrcSet = (slug: string) => widths(`/renders/set/${slug}`);
 /** The stacks also have a large picture, for the wide screens of the home page only. */

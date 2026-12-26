@@ -56,7 +56,7 @@ export function BraceletView({ product: p, initial, asked }: { product: Product;
   const show = (next: Selection, w: number) => window.history.replaceState(null, "", productHref(p, inSize(p, next, w)));
   const measure = (w: number) => { setHere(w); setWrist(w); setNote(""); show(chosen, w); };
   const choose = (next: Selection) => { setChosen(next); setNote(""); show(next, wrist); };
-  const add = () => { if (ok) addToCart(refs, () => stage.current?.leave() ?? Promise.resolve()); };
+  const add = () => { if (ok) addToCart(refs, { after: () => stage.current?.leave() ?? Promise.resolve() }); };
 
   useEffect(() => {
     if (!near) return;
@@ -69,7 +69,7 @@ export function BraceletView({ product: p, initial, asked }: { product: Product;
   const buy = useRef<HTMLDivElement>(null);
   const [bar, setBar] = useState(false);
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => setBar(!e.isIntersecting && e.boundingClientRect.top < 0));
+    const io = new IntersectionObserver((seen) => { const e = seen.at(-1)!; setBar(!e.isIntersecting && e.boundingClientRect.top < 0); });
     io.observe(buy.current!);
     return () => io.disconnect();
   }, []);

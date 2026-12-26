@@ -6,7 +6,7 @@ import { CATEGORIES, CATEGORY_IDS, formatPrice } from "@/lib/catalog";
 import { bundleHref, STACKS, totalOf } from "@/lib/bundles";
 import { setFor } from "@/lib/offer";
 import { lineSrcSet, MENU_LINES } from "@/lib/renders";
-import { FAMILIES } from "@/lib/beads";
+import { BEAD_IDS, BEADS, FAMILIES } from "@/lib/beads";
 import { BRAND } from "@/lib/site";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { SetPicture } from "./picture";
@@ -22,7 +22,7 @@ const NAV = [
   { href: "/gifts", label: "Gifts" },
   { href: "/about", label: "About" },
 ];
-const MATERIALS = (["gold", "silver", "pearl", "stone"] as const).map((id) => ({ href: `/shop?material=${id}`, label: FAMILIES[id], picture: lineSrcSet(MENU_LINES[id], "crop").split(" ")[0] }));
+const MATERIALS = (["gold", "silver", "pearl", "stone"] as const).map((id) => ({ href: `/shop?${id === "gold" || id === "silver" ? "metal" : "stone"}=${BEAD_IDS.filter((b) => BEADS[b].family === id).join(",")}`, label: FAMILIES[id], picture: lineSrcSet(MENU_LINES[id], "crop").split(" ")[0] }));
 const TYPES = [{ href: "/shop", label: "All jewelry" }, ...CATEGORY_IDS.map((id) => ({ href: `/shop/${id}`, label: CATEGORIES[id].label }))];
 
 /** A number is news only above zero. At zero it is kept for screen readers. */

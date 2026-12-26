@@ -9,8 +9,9 @@ import {
 
 interface Shop extends ShopState {
   /** Adds pieces to the bag at once and says so, then opens it: straight away, or once `after`
-   *  (an animation) is over. Returns how many could be added. */
-  addToCart: (refs: string[], after?: () => Promise<void>) => number;
+   *  (an animation) is over. `quiet` leaves it closed, for a page where several pieces are picked
+   *  in a row. Returns how many could be added. */
+  addToCart: (refs: string[], how?: { after?: () => Promise<void>; quiet?: boolean }) => number;
   setQty: (ref: string, qty: number) => void;
   setGift: (gift: Gift) => void;
   setStack: (refs: string[]) => void;
@@ -71,7 +72,7 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
   }, []);
 
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const actions = useMemo(() => {
+  const actions = useMemo((): Pick<Shop, "setStack" | "addToCart" | "setQty" | "setGift" | "addToStack" | "toggleWish" | "setWrist" | "placeDemoOrder"> => {
     const setCart = (cart: ShopState["cart"]) => {
       const clean = cleanCart(cart);
       save(COOKIES.cart, encodeCart(clean));
@@ -84,11 +85,12 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
     };
     return {
       setStack,
-      addToCart(refs: string[], after?: () => Promise<void>) {
+      addToCart(refs, { after, quiet } = {}) {
         const ok = refs.filter((r) => parseRef(r)?.available);
         if (!ok.length) return 0;
         setCart([...saved.cart(), ...ok.map((ref) => ({ ref, qty: 1 }))]);
         announce(ok.length === 1 ? `${parseRef(ok[0])!.product.name} added to your bag` : `${ok.length} pieces added to your bag`);
+        if (quiet) return ok.length;
         if (after) void after().finally(() => setCartOpen(true));
         else setCartOpen(true);
         return ok.length;

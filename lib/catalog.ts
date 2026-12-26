@@ -2,12 +2,13 @@ import data from "@/data/products.json";
 import { BEADS, type Bead, type BeadId } from "./beads";
 import { OPTIONS, OPTION_ORDER, type OptionId, type OptionValue } from "./options";
 
+/** `span`: how much of a six-column row one piece takes when the whole shop is on show. */
 export const CATEGORIES = {
-  bracelets: { label: "Bracelets", one: "bracelet", intro: "Fine strands in gold-filled, silver, pearl and natural stone, sized to be worn together." },
-  necklaces: { label: "Necklaces", one: "necklace", intro: "The same strands, longer. Made to match the bracelets and to layer." },
-  earrings: { label: "Earrings", one: "pair of earrings", intro: "Beaded hoops and pearl drops that finish a stack without shouting over it." },
-  rings: { label: "Rings", one: "ring", intro: "A line of beads for the finger. Wear one, or three." },
-} as const;
+  bracelets: { label: "Bracelets", span: 2, one: "bracelet", intro: "Fine strands in gold-filled, silver, pearl and natural stone, sized to be worn together." },
+  necklaces: { label: "Necklaces", span: 3, one: "necklace", intro: "The same strands, longer. Made to match the bracelets and to layer." },
+  earrings: { label: "Earrings", span: 2, one: "pair of earrings", intro: "Beaded hoops and pearl drops that finish a stack without shouting over it." },
+  rings: { label: "Rings", span: 2, one: "ring", intro: "A line of beads for the finger. Wear one, or three." },
+} as const satisfies Record<string, { label: string; span: 2 | 3 | 6; one: string; intro: string }>;
 export type Category = keyof typeof CATEGORIES;
 export const CATEGORY_IDS = Object.keys(CATEGORIES) as Category[];
 

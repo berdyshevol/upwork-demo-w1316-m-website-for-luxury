@@ -139,7 +139,7 @@ export function StackBuilder({ shared }: { shared: string[] | null }) {
             <p className="lg:mt-0.5"><span data-testid="stack-total" className="text-read font-medium">{formatPrice(total)}</span> <span className="text-soft">for {list.length} of {MAX_STACK} bracelets</span></p>
           </div>
           <WristSlider value={wrist} onChange={measure} label={measured ? "Your wrist" : "Wrist"} />
-          <div className="pt-3 lg:pt-0"><Button size="lg" className="w-full lg:min-w-64" disabled={!ok} onClick={() => addToCart(items, () => stage.current?.leave() ?? Promise.resolve())}>{label}</Button></div>
+          <div className="pt-3 lg:pt-0"><Button size="lg" className="w-full lg:min-w-64" disabled={!ok} onClick={() => addToCart(items, { after: () => stage.current?.leave() ?? Promise.resolve() })}>{label}</Button></div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-1 text-pretty text-sm text-soft lg:mt-4 [&>:last-child]:lg:ml-auto"><p>Add bracelets in the order you would wear them. Three to five usually feels right.</p><DrawnNote still={mode === "still"} showing="each piece on its own" /><OutsideRange /></div>
 
