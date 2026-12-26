@@ -1,17 +1,26 @@
 /** One place to rename the shop. "Elevé" is a placeholder brand for this demo. */
 export const BRAND = "Elevé";
 
+/** The studio's working days before a parcel leaves, and each method's days on the road. Every
+ *  delivery time on the site is worked out from these numbers. */
+const DISPATCH = [3, 5] as const;
+const days = (from: number, to: number) => `${from} to ${to} business days`;
+const method = <Id extends string>(id: Id, label: string, [from, to]: readonly [number, number], price: number) => ({
+  id, label, price,
+  /** On the road only. */
+  detail: `${days(from, to)} after dispatch`,
+  /** From the order to the door. */
+  total: days(DISPATCH[0] + from, DISPATCH[1] + to),
+});
+
 /** Shipping, returns and packing facts. Every page reads them from here, so the
- *  banner, product page, cart and help pages can never contradict each other. */
+ *  banner, product page, bag and help pages can never contradict each other. */
 export const POLICY = {
   freeShippingFrom: 150,
-  dispatch: "3 to 5 business days",
+  dispatch: days(...DISPATCH),
   returnDays: 30,
   noteMax: 200,
-  shipping: [
-    { id: "standard", label: "Standard", detail: "4 to 6 business days after dispatch", price: 8 },
-    { id: "express", label: "Express", detail: "1 to 2 business days after dispatch", price: 22 },
-  ],
+  shipping: [method("standard", "Standard", [4, 6], 8), method("express", "Express", [1, 2], 22)],
 } as const;
 
 /** The two facts worth knowing before buying, in one line. */

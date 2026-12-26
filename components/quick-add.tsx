@@ -65,7 +65,7 @@ export function QuickAdd({ p, sel, wrist, gift, onAdded, className, children = "
 }
 
 /** One open question. Nothing is chosen until the visitor chooses it. */
-function Question({ p, q, sel, value, onChange }: { p: Product; q: ProductOption; sel: Selection; value?: string; onChange: (value: string) => void }) {
+export function Question({ p, q, sel, value, onChange }: { p: Product; q: ProductOption; sel: Selection; value?: string; onChange: (value: string) => void }) {
   const id = useId(), gone = (v: string) => !isAvailable(p, { ...sel, [q.id]: v });
   if (q.values.length > 9)
     return (

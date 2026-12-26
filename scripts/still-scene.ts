@@ -19,13 +19,14 @@ export interface Strip { h: number; mm: number; macro?: boolean; ends?: boolean 
 const SHADOW_VS = `#version 300 es
 precision highp float;layout(location=0) in vec2 aP;uniform mat4 uVP;out vec3 vP;void main(){vP=vec3(aP.x,0.,aP.y);gl_Position=uVP*vec4(vP,1.);}`;
 // Contact shadow: every bead blocks part of the sky and part of the lamp. Thin discs stand several to a
-// bead's width, so each of them counts for its own thickness only (a negative radius says so).
+// bead's width, so each of them counts for its own thickness only (a negative radius says so). Round a
+// short piece the shadow fades like a capsule: along both sides and round the ends, with no corners.
 const SHADOW_FS = `#version 300 es
 precision highp float;precision highp sampler2D;in vec3 vP;uniform sampler2D uAll;uniform int uN;uniform float uR,uLight,uLine,uThin,uEnd,uSoft;out vec4 o;
 void main(){vec3 K=normalize(vec3(sin(uLight)*.85,.95,cos(uLight)*.85));float sky=1.,lamp=1.,d0=1e9;
 for(int i=0;i<uN;i++){vec4 s=texelFetch(uAll,ivec2(i,0),0);float thin=s.w<0.?uThin:1.;s.w=abs(s.w);vec3 q=s.xyz-vP;float l2=dot(q,q),l=sqrt(l2);d0=min(d0,l);sky*=pow(1.-.46*clamp(q.y/l,0.,1.)*min(1.,s.w*s.w/l2),thin);
 float b=dot(q,K);if(b>0.){float m=sqrt(max(l2-b*b,0.))/s.w,soft=b/s.w*.32;lamp=min(lamp,mix(.30,1.,smoothstep(.75-soft,1.15+soft,m))+min(.7,soft*.16));}}
-float a=1.-mix(1.,sky,.72)*mix(1.,min(1.,lamp),.34);a*=uSoft>0.?pow(smoothstep(uLine,uLine*uSoft,abs(vP.z)),1.7):uLine>0.?smoothstep(uLine,uLine*.42,abs(vP.z)):smoothstep(uR,uR*.55,length(vP.xz));if(uEnd>0.)a*=smoothstep(uEnd,uEnd-2.6,abs(vP.x));o=vec4(vec3(.012,.030,.026)*a,a);}`;
+float a=1.-mix(1.,sky,.72)*mix(1.,min(1.,lamp),.34);a*=uSoft>0.?pow(smoothstep(uLine,uLine*uSoft,abs(vP.z)),1.7):uLine>0.?smoothstep(uLine,uLine*.42,uEnd>0.?length(vec2(max(abs(vP.x)-uEnd+6.,0.)*uLine/6.,vP.z)):abs(vP.z)):smoothstep(uR,uR*.55,length(vP.xz));if(uEnd>0.&&uSoft>0.)a*=smoothstep(uEnd,uEnd-2.6,abs(vP.x));o=vec4(vec3(.012,.030,.026)*a,a);}`;
 
 /** Places a piece on the table and says where its middle is. */
 function lay(piece: Piece, list: ReturnType<typeof beadList>, small: ReturnType<typeof beadList>, macro = false) {

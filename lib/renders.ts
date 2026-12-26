@@ -1,7 +1,7 @@
 import type { BeadId } from "./beads";
 import { completeSelection, metalOf, parseRef, PRODUCTS, type Product, type Selection } from "./catalog";
 import { strandOf, type StrandSpec } from "./strand";
-import { beadCount } from "./wrist";
+import { beadCount, DISC_MM } from "./wrist";
 
 // Our own pictures, drawn by scripts/render-stills.mjs and kept in public/renders.
 
@@ -26,8 +26,11 @@ export const LOOSE_STRANDS = ["aurelia", "celeste-lapis", "marisol", "luna-moons
 export const LINES = { desk: { w: 2880, h: 320, mm: 150, widths: [2880, 1440] }, phone: { w: 1170, h: 240, mm: 81, widths: [1170, 780] }, crop: { w: 480, h: 144, mm: 40, widths: [480] } } as const;
 export type LineView = keyof typeof LINES;
 export const lineSrcSet = (id: string, view: LineView) => LINES[view].widths.map((w) => `/renders/line/${id}-${view}-${w}.webp ${w}w`).join(", ");
-/** A short piece with both ends in the picture, at the same 40 mm scale: one bracelet offered beside another. */
+/** A short piece with both ends in the picture, at the same 40 mm scale: one bracelet offered beside another, or lying in the bag. */
 export const PIECE = { w: 960, h: 288, mm: 40, widths: [960, 480] } as const;
+export const pieceBeads = (pitch: number) => Math.floor((PIECE.mm - 6.5) / pitch);
+/** The empty part of that picture before the first bead, as a share of its width. */
+export const pieceMargin = (p: Product) => { const pitch = p.strand.shape === "disc" ? DISC_MM : p.strand.size; return (1 - (pieceBeads(pitch) * pitch) / PIECE.mm) / 2; };
 export const pieceSrcSet = (p: Product, sel: Selection) => PIECE.widths.map((w) => `/renders/line/${pictureId(p, sel)}-piece-${w}.webp ${w}w`).join(", ");
 /** One strand for each material in the shop menu. */
 export const MENU_LINES = { gold: "aurelia-yellow", silver: "aurelia-silver", pearl: "marisol-yellow", stone: "celeste-lapis-yellow" } as const;

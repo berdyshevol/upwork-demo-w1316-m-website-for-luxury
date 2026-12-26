@@ -1,5 +1,7 @@
-import { getProduct, parseRef, sanitizeStack, type Item } from "./catalog";
+import { completeSelection, getProduct, isAvailable, makeRef, parseRef, priceOf, sanitizeStack, type Item, type Product, type Selection } from "./catalog";
+import { offerOf, type Offer } from "./offer";
 import { POLICY, shippingCost, type ShippingId } from "./site";
+import { fitFor } from "./wrist";
 
 // Visitor state (ADR 0001): it lives in the visitor's own cookies and in share links, never in
 // server memory. Shared by the server (lib/store.ts, proxy.ts) and the browser (shop provider).
@@ -112,12 +114,32 @@ export function cartTotals(lines: CartLine[], shipping: ShippingId = "standard")
   };
 }
 
-/** A few matching pieces that are not in the cart yet. */
-export function suggestionsFor(lines: CartLine[], count = 2): string[] {
-  const inCart = new Set(cartItems(lines).map((i) => i.product.slug));
+/** One matching piece that is not in the bag yet, in the metal of the newest line. While shipping is
+ *  not free it is the cheapest one that makes it so whatever is chosen, and only then says that. */
+export function suggestionFor(lines: CartLine[], wrist: number | null): { product: Product; sel: Selection; offer: Offer; freesShipping: boolean } | null {
+  const { items, toFreeShipping } = cartTotals(lines), inBag = new Set(items.map((i) => i.product.slug));
+  const finish = items.findLast((i) => i.sel.finish)?.sel.finish;
   const votes = new Map<string, number>();
-  for (const i of cartItems(lines))
-    for (const slug of i.product.pairsWith)
-      if (!inCart.has(slug) && parseRef(slug)?.available) votes.set(slug, (votes.get(slug) ?? 0) + 1);
-  return [...votes].sort((a, b) => b[1] - a[1]).slice(0, count).map(([slug]) => slug);
+  for (const i of items) for (const slug of i.product.pairsWith) if (!inBag.has(slug)) votes.set(slug, (votes.get(slug) ?? 0) + 1);
+  const ranked = [...votes].sort((a, b) => b[1] - a[1]).flatMap(([slug]) => {
+    const product = getProduct(slug);
+    if (!product) return [];
+    const { finish: metal } = completeSelection(product, { finish }), sel = metal ? { finish: metal } : {}, offer = offerOf(product, sel, wrist);
+    return offer.canAdd ? [{ product, sel, offer }] : [];
+  });
+  // `offer.price` is the lowest price while anything is still open, so the promise holds for every choice.
+  const enough = toFreeShipping ? ranked.filter((r) => r.offer.price >= toFreeShipping).sort((a, b) => a.offer.price - b.offer.price)[0] : undefined;
+  const best = enough ?? ranked[0];
+  return best ? { ...best, freesShipping: !!enough } : null;
+}
+
+/** A line in another size than the saved wrist asks for, when that is most likely a slip: never for a
+ *  gift, never when the design is in the bag in two sizes. `more` is the change in the line's price. */
+export function sizeNoteFor(item: CartItem, lines: CartLine[], wrist: number | null, gift: boolean): { ref: string; label: string; more: number } | null {
+  const { product: p, sel, qty, price } = item;
+  if (wrist === null || gift || !p.options.size) return null;
+  const { size, label } = fitFor(p, wrist), next = { ...sel, size: size ?? undefined };
+  if (size === null || size === sel.size || !isAvailable(p, next)) return null;
+  if (cartItems(lines).some((i) => i.product.slug === p.slug && i.sel.size !== sel.size)) return null;
+  return { ref: makeRef(p, next), label, more: (priceOf(p, next) - price) * qty };
 }

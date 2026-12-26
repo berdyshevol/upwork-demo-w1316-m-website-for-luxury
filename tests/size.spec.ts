@@ -201,7 +201,7 @@ test("every bead has a material, and every picture the shop can ask for is commi
         add(leadSrcSet(p, sel)); // the card sizes, and the large one for a piece shown alone
         if (p.category === "bracelets") { add(stageSrcSet(stagePicture(p, sel), "phone")); add(stageSrcSet(stagePicture(p, sel), "desk")); }
         for (const view of ["desk", "phone"] as const) add(macroSrcSet(p, sel, view));
-        if (STACKABLE.some((q) => q.pairsWith.includes(p.slug)) && p.category === "bracelets") add(pieceSrcSet(p, sel));
+        if (p.category === "bracelets" && !p.options.initial) add(pieceSrcSet(p, sel)); // beside another one, and in the bag
       }
   for (const id of BEAD_IDS) files.add(beadSrc(id));
   for (const b of BUNDLES) add(b.kind === "stack" ? bigSetSrcSet(b.slug) : setSrcSet(b.slug));

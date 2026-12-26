@@ -79,7 +79,7 @@ test("product: options change the price and the URL, and the cart survives a rel
   await expect(drawer(page)).toBeVisible();
   await expect(drawer(page).getByTestId("cart-line")).toContainText("Sterling silver, Extended");
   await expect(drawer(page).getByTestId("cart-subtotal")).toHaveText("$120");
-  await expect(drawer(page).getByTestId("free-shipping")).toContainText("$30 away");
+  await expect(drawer(page).getByTestId("free-shipping")).toContainText("Add $30 more");
 
   await page.reload();
   await expect(page.getByTestId("cart-count")).toHaveText("2");
@@ -191,7 +191,7 @@ test("a shared stack never replaces your own without asking", async ({ page }) =
 test("checkout: a marked demo step, no card fields, order page survives a reload", async ({ page }) => {
   await page.goto("/product/marisol");
   await page.getByRole("button", { name: "Add to bag", exact: true }).click();
-  await drawer(page).getByRole("link", { name: "View bag and add a gift note" }).click();
+  await drawer(page).getByRole("link", { name: "View bag or write a gift card" }).click();
   await page.getByRole("checkbox", { name: /gift/ }).check();
   await page.getByLabel(/Message on the card/).fill("100% yours, Léa");
   await page.reload();

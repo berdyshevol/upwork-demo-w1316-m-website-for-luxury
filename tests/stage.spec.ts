@@ -285,7 +285,7 @@ test("keyboard only: slider, metal, size, look closer, stretch, wear it with", a
   await page.waitForTimeout(300);
   expect(await drawn(page)).toBeGreaterThan(n);
   await press(/^Marisol/);
-  await expect(page.getByRole("button", { name: /^Add 2 to bag/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Add 2 to bag/ }).first()).toBeVisible(); // a phone may show its bar by now
 });
 
 test("every control on the stage pages is at least 44 px high", async ({ page }) => {

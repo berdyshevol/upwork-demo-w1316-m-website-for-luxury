@@ -40,8 +40,8 @@ const jobs = await tab.evaluate(async () => {
       // The enlarged strip, once for all designs strung alike.
       const close = macroId(p, { finish, initial });
       if (!out.some((j) => j.kind === "macro" && j.id === close)) for (const view of ["desk", "phone"]) out.push({ kind: "macro", id: close, refs: [ref], view, widths: macroWidths(p, view) });
-      // A short piece of every bracelet another one is worn with.
-      if (!initial && PRODUCTS.some((q) => q.category === "bracelets" && p.category === "bracelets" && q.pairsWith.includes(p.slug))) out.push({ kind: "line", id, refs: [ref], view: "piece" });
+      // A short piece of every bracelet without a letter: for "Wear it with", and laid out in the bag.
+      if (!initial && p.category === "bracelets") out.push({ kind: "line", id, refs: [ref], view: "piece" });
     }
   }
   for (const b of BUNDLES) out.push({ kind: "set", id: b.slug, refs: b.pieces, big: b.kind === "stack" });
@@ -77,9 +77,9 @@ const draw = (job, view, px) => tab.evaluate(async ([job, view, px, font]) => {
   }
   const { pieceOf } = await import("/lib/renders.ts"), { parseRef } = await import("/lib/catalog.ts");
   if (job.kind === "line") {
-    const { LINES, PIECE, middled } = await import("/lib/renders.ts"), ends = view === "piece", { h, w, mm } = ends ? PIECE : LINES[view], piece = pieceOf(job.refs);
+    const { LINES, PIECE, middled, pieceBeads } = await import("/lib/renders.ts"), ends = view === "piece", { h, w, mm } = ends ? PIECE : LINES[view], piece = pieceOf(job.refs);
     piece.kind = "line";
-    piece.strands[0].n = ends ? Math.floor((mm - 6.5) / piece.strands[0].pitch) : Math.ceil((mm * 1.35) / piece.strands[0].pitch);
+    piece.strands[0].n = ends ? pieceBeads(piece.strands[0].pitch) : Math.ceil((mm * 1.35) / piece.strands[0].pitch);
     if (ends) piece.strands[0].beads = middled(piece.strands[0].beads, piece.strands[0].n);
     return S.card(piece, px, font, { h: Math.round((px * h) / w), mm, ends });
   }

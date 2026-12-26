@@ -83,6 +83,21 @@ h3 { @apply font-medium; }
 .foot-fade { -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); }
 /* The enlarged strip: the shadow is gone before the edge, also where a wide screen cuts the picture lower. */
 .strip-fade { -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+/* A strand laid on the bench: its shadow is gone before the picture ends, on all four sides, also where two lie close. */
+.piece-fade {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+/* One that the visitor adds slides in; what the page opened with lies still (`data-live` comes a moment later). */
+[data-live] .strand { transition: translate var(--state) ease-out, opacity var(--state) ease-out; }
+@starting-style { [data-live] .strand { translate: -24px 0; opacity: 0; } }
+/* The checkout bar: out of the way of the keyboard while the gift card is written, and never on top of what has the focus. */
+@media (max-width: 1023px) {
+  body:has(#gift-note:focus) [data-checkout-bar] { visibility: hidden; }
+  html:has([data-checkout-bar]) { scroll-padding-block: 4.5rem 5.5rem; }
+}
 
 /* Collection pages: what has the focus is never under the count line at the top or the bag bar at the bottom. */
 html:has([data-count-line]) { scroll-padding-top: 7.5rem; }

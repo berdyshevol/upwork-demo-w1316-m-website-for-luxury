@@ -1,10 +1,10 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { MAX_STACK, parseRef, sanitizeStack } from "@/lib/catalog";
+import { describeSelection, MAX_STACK, parseRef, sanitizeStack } from "@/lib/catalog";
 import { cleanWrist } from "@/lib/wrist";
 import {
   cleanCart, cleanGift, COOKIES, decodeCart, decodeGift, decodeStack, decodeWishlist, encode, encodeCart, encodeOrder, MAX_AGE,
-  type Gift, type Order, type ShopState,
+  MAX_QTY, type CartLine, type Gift, type Order, type ShopState,
 } from "@/lib/shop-state";
 
 interface Shop extends ShopState {
@@ -12,7 +12,13 @@ interface Shop extends ShopState {
    *  (an animation) is over. `quiet` leaves it closed, for a page where several pieces are picked
    *  in a row. Returns how many could be added. */
   addToCart: (refs: string[], how?: { after?: () => Promise<void>; quiet?: boolean }) => number;
+  /** What was put in since the bag was last closed, newest first: it leads the open bag. */
+  added: string[];
   setQty: (ref: string, qty: number) => void;
+  /** Another size, metal or letter in the same place. It joins a line that is already the same. */
+  replaceLine: (ref: string, nextRef: string) => void;
+  /** Puts a removed line back where it was. */
+  restoreLine: (line: CartLine, index: number) => void;
   setGift: (gift: Gift) => void;
   setStack: (refs: string[]) => void;
   /** All of them, or, when they do not all fit, none: then it returns false. */
@@ -54,7 +60,13 @@ const saved = {
 
 export function ShopProvider({ initial, children }: { initial: ShopState; children: React.ReactNode }) {
   const [state, setState] = useState(initial);
-  const [cartOpen, setCartOpen] = useState(false);
+  const [cartOpen, setOpen] = useState(false), [added, setAdded] = useState<string[]>([]);
+  const isOpen = useRef(false);
+  const setCartOpen = useCallback((open: boolean) => {
+    isOpen.current = open;
+    setOpen(open);
+    if (!open) setAdded([]);
+  }, []);
   const [message, setMessage] = useState("");
 
   // Another tab, or the back button, may have changed things meanwhile.
@@ -74,7 +86,7 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
   }, []);
 
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined), pending = useRef<() => void>(undefined);
-  const actions = useMemo((): Pick<Shop, "setStack" | "addToCart" | "setQty" | "setGift" | "addToStack" | "toggleWish" | "setWrist" | "settleWrist" | "placeDemoOrder"> => {
+  const actions = useMemo((): Pick<Shop, "setStack" | "addToCart" | "setQty" | "replaceLine" | "restoreLine" | "setGift" | "addToStack" | "toggleWish" | "setWrist" | "settleWrist" | "placeDemoOrder"> => {
     const setCart = (cart: ShopState["cart"]) => {
       const clean = cleanCart(cart);
       save(COOKIES.cart, encodeCart(clean));
@@ -92,6 +104,7 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
         if (!ok.length) return 0;
         setCart([...saved.cart(), ...ok.map((ref) => ({ ref, qty: 1 }))]);
         announce(ok.length === 1 ? `${parseRef(ok[0])!.product.name} added to your bag` : `${ok.length} pieces added to your bag`);
+        if (!quiet || isOpen.current) setAdded((old) => [...ok, ...old]);
         if (quiet) return ok.length;
         if (after) void after().finally(() => setCartOpen(true));
         else setCartOpen(true);
@@ -101,6 +114,20 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
         setCart(saved.cart().map((l) => (l.ref === ref ? { ref, qty } : l)));
         const name = parseRef(ref)?.product.name;
         announce(qty > 0 ? `${name}, quantity ${qty}` : `${name} removed from your bag`);
+      },
+      replaceLine(ref: string, nextRef: string) {
+        const next = parseRef(nextRef), cart = saved.cart(), line = cart.find((l) => l.ref === ref);
+        if (!next?.available || !line || next.ref === ref) return;
+        const twin = cart.find((l) => l.ref === next.ref), qty = Math.min(MAX_QTY, line.qty + (twin?.qty ?? 0));
+        setCart(cart.map((l) => (l === line ? { ref: next.ref, qty: l.qty } : l)));
+        setAdded((old) => old.map((r) => (r === ref ? next.ref : r)));
+        const about = [next.product.name, describeSelection(next.product, next.sel)].filter(Boolean).join(", ");
+        announce(twin ? `${about} was already in your bag. Now one line, quantity ${qty}` : `Changed to ${about}`);
+      },
+      restoreLine(line: CartLine, index: number) {
+        const cart = saved.cart();
+        setCart([...cart.slice(0, index), line, ...cart.slice(index)]);
+        announce(`${parseRef(line.ref)?.product.name} put back`);
       },
       setGift(next: Gift) {
         const gift = cleanGift(next);
@@ -138,9 +165,9 @@ export function ShopProvider({ initial, children }: { initial: ShopState; childr
         setState((s) => ({ ...s, gift: { wrap: false, note: "" } }));
       },
     };
-  }, [announce]);
+  }, [announce, setCartOpen]);
 
-  const value = useMemo(() => ({ ...state, ...actions, cartOpen, setCartOpen, announce }), [state, actions, cartOpen, announce]);
+  const value = useMemo(() => ({ ...state, ...actions, added, cartOpen, setCartOpen, announce }), [state, actions, added, cartOpen, setCartOpen, announce]);
   return (
     <Ctx.Provider value={value}>
       {children}

@@ -6,7 +6,7 @@ export function Page({ title, intro, narrow, children }: { title: React.ReactNod
     <section className="mx-auto max-w-shop px-gutter pb-8 pt-8 lg:pt-14">
       <h1 className="max-w-[14ch] lg:text-[4.5rem]">{title}</h1>
       <div className={cn(narrow && "max-w-3xl")}>
-        {intro && <p className="mt-4 max-w-[60ch] text-lg text-soft">{intro}</p>}
+        {intro && <p className="mt-4 max-w-[60ch] text-pretty text-lg text-soft">{intro}</p>}
         {children}
       </div>
     </section>
